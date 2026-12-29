@@ -189,6 +189,7 @@ async function loginWithRealChrome({ accountId, ses, windowBounds, onStatus }) {
     `--app=${GMAIL_LOGIN_URL}`,
     '--no-first-run',
     '--no-default-browser-check',
+    '--disable-features=DeviceBoundSessions,BoundSessionCredentials',
     `--window-size=${w},${h}`
   ];
 

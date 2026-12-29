@@ -22,6 +22,11 @@ const { loginWithRealChrome } = require('./chrome-login-bridge');
 const { detectInstalledBrowsers } = require('./chromium-launcher');
 
 app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled');
+app.commandLine.appendSwitch('disable-features', 'DeviceBoundSessions,BoundSessionCredentials');
+if (process.platform === 'darwin') {
+  // Hindari hilangnya akses dekripsi Cookies di macOS Keychain saat aplikasi ad-hoc di-update atau restart
+  app.commandLine.appendSwitch('use-mock-keychain');
+}
 app.userAgentFallback = getCleanBrowserUserAgent();
 
 const gotLock = app.requestSingleInstanceLock();
