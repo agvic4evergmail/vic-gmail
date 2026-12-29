@@ -12,8 +12,7 @@ function detectInstalledBrowsers() {
     candidates.push(
       { id: 'chrome', name: 'Google Chrome', path: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' },
       { id: 'chromium', name: 'Chromium', path: '/Applications/Chromium.app/Contents/MacOS/Chromium' },
-      { id: 'brave', name: 'Brave Browser', path: '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser' },
-      { id: 'edge', name: 'Microsoft Edge', path: '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' }
+      { id: 'brave', name: 'Brave Browser', path: '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser' }
     );
   } else if (process.platform === 'win32') {
     const pf = process.env.PROGRAMFILES || 'C:\\Program Files';
@@ -25,9 +24,7 @@ function detectInstalledBrowsers() {
       { id: 'chrome-pf86', name: 'Google Chrome', path: path.join(pf86, 'Google', 'Chrome', 'Application', 'chrome.exe') },
       { id: 'chrome-local', name: 'Google Chrome', path: path.join(local, 'Google', 'Chrome', 'Application', 'chrome.exe') },
       { id: 'brave-pf', name: 'Brave Browser', path: path.join(pf, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe') },
-      { id: 'brave-local', name: 'Brave Browser', path: path.join(local, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe') },
-      { id: 'edge-pf86', name: 'Microsoft Edge', path: path.join(pf86, 'Microsoft', 'Edge', 'Application', 'msedge.exe') },
-      { id: 'edge-pf', name: 'Microsoft Edge', path: path.join(pf, 'Microsoft', 'Edge', 'Application', 'msedge.exe') }
+      { id: 'brave-local', name: 'Brave Browser', path: path.join(local, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe') }
     );
   } else {
     candidates.push(

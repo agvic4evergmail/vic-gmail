@@ -41,7 +41,6 @@ const toggleMediaState = document.getElementById('toggle-media-state');
 const btnToggleTextOnly = document.getElementById('toggle-text-only');
 const toggleTextOnlyState = document.getElementById('toggle-text-only-state');
 const zoomLabel = document.getElementById('zoom-label');
-const browserSelectEl = document.getElementById('set-browser-select');
 
 const btnBack = document.getElementById('btn-back');
 const btnForward = document.getElementById('btn-forward');
@@ -107,18 +106,6 @@ function renderGroups() {
     state.groupFilter = 'ALL';
     groupFilterEl.value = 'ALL';
   }
-}
-
-function renderBrowserSelect() {
-  const prev = state.settings.loginBrowserPath || '';
-  browserSelectEl.innerHTML = '<option value="">Otomatis (Google Chrome)</option>';
-  for (const b of state.installedBrowsers) {
-    const opt = document.createElement('option');
-    opt.value = b.path;
-    opt.textContent = b.name;
-    browserSelectEl.appendChild(opt);
-  }
-  browserSelectEl.value = prev;
 }
 
 function renderAccounts() {
@@ -293,7 +280,6 @@ function renderTopbarAndSettings() {
 
 function renderAll() {
   renderGroups();
-  renderBrowserSelect();
   renderAccounts();
   renderTopbarAndSettings();
 }
@@ -421,11 +407,6 @@ document.getElementById('set-max-views').addEventListener('change', async (e) =>
   const val = Math.min(15, Math.max(1, parseInt(e.target.value, 10) || 5));
   await window.vicGmail.updateSettings({ maxActiveViews: val });
   showToast(`Maksimal akun aktif di RAM: ${val}`);
-});
-
-browserSelectEl.addEventListener('change', async (e) => {
-  await window.vicGmail.updateSettings({ loginBrowserPath: e.target.value });
-  showToast('Browser login diperbarui');
 });
 
 document.getElementById('btn-export-json').addEventListener('click', async () => {

@@ -137,19 +137,16 @@ async function importGoogleCookiesToSession(ses, cookies) {
  * dan masukkan ke partisi Electron `persist:gmail-<id>` agar Gmail langsung tampil
  * DI DALAM aplikasi VIC GMAIL tanpa popup lagi!
  */
-async function loginWithRealChrome({ accountId, ses, preferredBrowserPath, onStatus }) {
+async function loginWithRealChrome({ accountId, ses, onStatus }) {
   const browsers = detectInstalledBrowsers();
-  let browser = null;
-  if (preferredBrowserPath && fs.existsSync(preferredBrowserPath)) {
-    browser = { name: path.basename(preferredBrowserPath), path: preferredBrowserPath };
-  } else {
-    browser = browsers[0] || null;
-  }
+  // Selalu prioritaskan Google Chrome (tidak pernah pakai Microsoft Edge)
+  const browser =
+    browsers.find((b) => b.name === 'Google Chrome') || browsers[0] || null;
 
   if (!browser) {
     return {
       ok: false,
-      error: 'Google Chrome / Microsoft Edge / Brave tidak ditemukan di perangkat ini.'
+      error: 'Google Chrome tidak ditemukan. Silakan install Google Chrome terlebih dahulu.'
     };
   }
 
