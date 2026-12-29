@@ -3,13 +3,13 @@ const state = {
   settings: {
     blockMedia: true,
     textOnlyMode: true,
-    maxActiveViews: 5,
     sidebarCollapsed: false,
-    zoomFactor: 1.0
+    browserPath: ''
   },
   activeAccountId: null,
   loadedAccountIds: [],
-  unreadMap: {},
+  installedBrowsers: [],
+  activeBrowserName: null,
   searchQuery: '',
   groupFilter: 'ALL'
 };
@@ -21,23 +21,29 @@ const accountCountLabel = document.getElementById('account-count-label');
 const searchInput = document.getElementById('search-input');
 const groupFilterEl = document.getElementById('group-filter');
 const ramStatusText = document.getElementById('ram-status-text');
-const viewportHost = document.getElementById('viewport-host');
 const emptyState = document.getElementById('empty-state');
+const accountDashboard = document.getElementById('account-dashboard');
 
-const activeAccountPill = document.getElementById('active-account-pill');
-const activeAvatar = document.getElementById('active-avatar');
-const activeName = document.getElementById('active-name');
-const activeEmail = document.getElementById('active-email');
-const loadingSpinner = document.getElementById('loading-spinner');
-
+const browserEngineName = document.getElementById('browser-engine-name');
 const btnToggleMedia = document.getElementById('toggle-media');
 const toggleMediaState = document.getElementById('toggle-media-state');
 const btnToggleTextOnly = document.getElementById('toggle-text-only');
 const toggleTextOnlyState = document.getElementById('toggle-text-only-state');
-const zoomLabel = document.getElementById('zoom-label');
 
-const btnBack = document.getElementById('btn-back');
-const btnForward = document.getElementById('btn-forward');
+const dashAvatar = document.getElementById('dash-avatar');
+const dashName = document.getElementById('dash-name');
+const dashGroup = document.getElementById('dash-group');
+const dashEmail = document.getElementById('dash-email');
+const dashStatus = document.getElementById('dash-status');
+const dashNotes = document.getElementById('dash-notes');
+const chipBrowser = document.getElementById('chip-browser');
+const chipMedia = document.getElementById('chip-media');
+const chipText = document.getElementById('chip-text');
+const btnLaunchGmail = document.getElementById('btn-launch-gmail');
+const btnCloseGmail = document.getElementById('btn-close-gmail');
+const btnDashPin = document.getElementById('btn-dash-pin');
+
+const browserSelectEl = document.getElementById('set-browser-select');
 const toastEl = document.getElementById('toast');
 
 let toastTimer = null;
@@ -45,34 +51,15 @@ function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 3000);
 }
 
-// Sync viewport bounds to Electron Main Process so WebContentsView aligns 100% accurately
-function syncLayoutBounds() {
-  const rect = viewportHost.getBoundingClientRect();
-  window.vicGmail.setLayout({
-    x: Math.round(rect.left),
-    y: Math.round(rect.top),
-    width: Math.round(rect.width),
-    height: Math.round(rect.height)
-  });
-}
-
-const resizeObserver = new ResizeObserver(() => syncLayoutBounds());
-resizeObserver.observe(viewportHost);
-window.addEventListener('resize', syncLayoutBounds);
-
-// Modal helpers (always notify main process so WebContentsView hides while modal is open)
 function openModal(id) {
   document.getElementById(id).classList.remove('hidden');
-  window.vicGmail.setModalOpen(true);
 }
 
 function closeModal(id) {
   document.getElementById(id).classList.add('hidden');
-  const anyOpen = document.querySelectorAll('.modal-overlay:not(.hidden)').length > 0;
-  window.vicGmail.setModalOpen(anyOpen);
 }
 
 document.querySelectorAll('[data-close]').forEach((btn) => {
@@ -85,7 +72,6 @@ document.querySelectorAll('.modal-overlay').forEach((overlay) => {
   });
 });
 
-// Render Functions
 function renderGroups() {
   const groups = Array.from(new Set(state.accounts.map((a) => a.group || 'Umum'))).sort();
   const prev = state.groupFilter;
@@ -105,9 +91,21 @@ function renderGroups() {
   }
 }
 
+function renderBrowserSelect() {
+  const prev = state.settings.browserPath || '';
+  browserSelectEl.innerHTML = '<option value="">Otomatis (Disarankan)</option>';
+  for (const b of state.installedBrowsers) {
+    const opt = document.createElement('option');
+    opt.value = b.path;
+    opt.textContent = b.name;
+    browserSelectEl.appendChild(opt);
+  }
+  browserSelectEl.value = prev;
+}
+
 function renderAccounts() {
   const q = state.searchQuery.trim().toLowerCase();
-  const loadedSet = new Set(state.loadedAccountIds);
+  const runningSet = new Set(state.loadedAccountIds);
 
   const filtered = state.accounts
     .filter((a) => {
@@ -129,7 +127,7 @@ function renderAccounts() {
     });
 
   accountCountLabel.textContent = `${state.accounts.length} akun tersimpan`;
-  ramStatusText.textContent = `Aktif: ${state.loadedAccountIds.length}/${state.settings.maxActiveViews}`;
+  ramStatusText.textContent = `Terbuka: ${state.loadedAccountIds.length}`;
 
   accountListEl.innerHTML = '';
 
@@ -145,8 +143,7 @@ function renderAccounts() {
   const frag = document.createDocumentFragment();
   for (const acc of filtered) {
     const isActive = acc.id === state.activeAccountId;
-    const isLoaded = loadedSet.has(acc.id);
-    const unread = state.unreadMap[acc.id] || 0;
+    const isRunning = runningSet.has(acc.id);
 
     const item = document.createElement('div');
     item.className = `account-item${isActive ? ' active' : ''}`;
@@ -157,7 +154,7 @@ function renderAccounts() {
     item.innerHTML = `
       <div class="acc-avatar" style="background:${acc.color || '#ea4335'}">
         ${initial}
-        ${isLoaded ? '<span class="acc-loaded-dot" title="Sedang aktif di RAM"></span>' : ''}
+        ${isRunning ? '<span class="acc-loaded-dot" title="Jendela Gmail sedang terbuka"></span>' : ''}
       </div>
       <div class="acc-info">
         <div class="acc-top-row">
@@ -167,18 +164,17 @@ function renderAccounts() {
         <div class="acc-email"></div>
       </div>
       <div class="acc-right">
-        ${unread > 0 ? `<span class="unread-badge">${unread > 99 ? '99+' : unread}</span>` : ''}
         <div class="acc-hover-actions">
-          <button class="mini-btn" data-act="pin" title="${acc.pinned ? 'Lepas Pin' : 'Sematkan ke Atas'}">📌</button>
+          <button class="mini-btn" data-act="launch" title="Buka Gmail di Chromium">🚀</button>
+          ${isRunning ? '<button class="mini-btn" data-act="sleep" title="Tutup Jendela">💤</button>' : ''}
           <button class="mini-btn" data-act="edit" title="Edit Akun">✏️</button>
-          ${isLoaded ? '<button class="mini-btn" data-act="sleep" title="Tidurkan (Bebaskan RAM)">💤</button>' : ''}
           <button class="mini-btn" data-act="delete" title="Hapus Akun">🗑️</button>
         </div>
       </div>
     `;
 
     item.querySelector('.acc-name').textContent = acc.name;
-    item.querySelector('.acc-email').textContent = acc.email || 'Klik untuk login Gmail...';
+    item.querySelector('.acc-email').textContent = acc.email || 'Klik 2x untuk buka & login Gmail';
 
     item.addEventListener('click', (e) => {
       const actionBtn = e.target.closest('[data-act]');
@@ -190,14 +186,29 @@ function renderAccounts() {
       window.vicGmail.selectAccount(acc.id);
     });
 
+    item.addEventListener('dblclick', () => {
+      launchGmailAccount(acc);
+    });
+
     frag.appendChild(item);
   }
 
   accountListEl.appendChild(frag);
 }
 
+async function launchGmailAccount(acc) {
+  const res = await window.vicGmail.launchAccount(acc.id);
+  if (res && res.ok) {
+    showToast(`Membuka "${acc.name}" di ${res.browserName}...`);
+  } else {
+    showToast(res?.error || 'Gagal membuka browser Chromium.');
+  }
+}
+
 async function handleAccountAction(act, acc) {
-  if (act === 'pin') {
+  if (act === 'launch') {
+    await launchGmailAccount(acc);
+  } else if (act === 'pin') {
     await window.vicGmail.updateAccount(acc.id, { pinned: !acc.pinned });
   } else if (act === 'edit') {
     document.getElementById('modal-account-title').textContent = 'Edit Akun Gmail';
@@ -210,12 +221,12 @@ async function handleAccountAction(act, acc) {
     openModal('modal-account');
   } else if (act === 'sleep') {
     await window.vicGmail.hibernateAccount(acc.id);
-    showToast(`Akun "${acc.name}" ditidurkan (RAM bebas, login aman)`);
+    showToast(`Jendela "${acc.name}" ditutup (RAM bebas, sesi login tetap aman)`);
   } else if (act === 'delete') {
     const ok = await window.vicGmail.confirmDialog({
       title: 'Hapus Akun Gmail',
       message: `Hapus akun "${acc.name}" dari daftar?`,
-      detail: 'Sesi login dan cookies untuk akun ini juga akan dihapus dari penyimpanan lokal.'
+      detail: 'Folder profil & cookies login untuk akun ini juga akan dihapus dari penyimpanan lokal.'
     });
     if (ok) {
       await window.vicGmail.deleteAccount(acc.id, true);
@@ -224,14 +235,13 @@ async function handleAccountAction(act, acc) {
   }
 }
 
-function renderTopbarAndSettings() {
+function renderTopbarAndDashboard() {
   const s = state.settings;
+  const engineLabel = state.activeBrowserName || 'Belum ada Chrome/Edge terdeteksi';
 
-  // Sidebar collapse
   sidebarEl.classList.toggle('collapsed', Boolean(s.sidebarCollapsed));
-  setTimeout(syncLayoutBounds, 160);
+  browserEngineName.textContent = engineLabel;
 
-  // Toggle Gambar & Video
   if (s.blockMedia) {
     btnToggleMedia.classList.add('is-lightweight');
     btnToggleMedia.classList.remove('is-full');
@@ -242,7 +252,6 @@ function renderTopbarAndSettings() {
     toggleMediaState.textContent = 'ON (Tampil)';
   }
 
-  // Toggle Teks Saja (Strip HTML)
   if (s.textOnlyMode) {
     btnToggleTextOnly.classList.add('is-lightweight');
     btnToggleTextOnly.classList.remove('is-full');
@@ -253,28 +262,49 @@ function renderTopbarAndSettings() {
     toggleTextOnlyState.textContent = 'OFF (HTML)';
   }
 
-  zoomLabel.textContent = `${Math.round((s.zoomFactor || 1.0) * 100)}%`;
-  document.getElementById('set-max-views').value = s.maxActiveViews || 5;
-
-  // Active account pill & empty state
   const active = state.accounts.find((a) => a.id === state.activeAccountId);
-  if (active) {
-    activeAccountPill.classList.remove('hidden');
-    emptyState.classList.add('hidden');
-    activeAvatar.style.background = active.color || '#ea4335';
-    activeAvatar.textContent = (active.name || 'G').charAt(0).toUpperCase();
-    activeName.textContent = active.name;
-    activeEmail.textContent = active.email || 'Belum login';
-  } else {
-    activeAccountPill.classList.add('hidden');
+  if (!active) {
     emptyState.classList.remove('hidden');
+    accountDashboard.classList.add('hidden');
+    return;
   }
+
+  emptyState.classList.add('hidden');
+  accountDashboard.classList.remove('hidden');
+
+  const isRunning = state.loadedAccountIds.includes(active.id);
+  dashAvatar.style.background = active.color || '#ea4335';
+  dashAvatar.textContent = (active.name || active.email || 'G').trim().charAt(0).toUpperCase();
+  dashName.textContent = active.name;
+  dashGroup.textContent = active.group || 'Umum';
+  dashEmail.textContent = active.email || 'Alamat email belum diisi (opsional)';
+  dashStatus.textContent = isRunning
+    ? `🟢 Sedang terbuka di ${engineLabel} — sesi tersimpan otomatis`
+    : '⚪ Siap dibuka — sesi login tersimpan permanen (anti-logout)';
+
+  if (active.notes) {
+    dashNotes.textContent = `📝 ${active.notes}`;
+    dashNotes.classList.remove('hidden');
+  } else {
+    dashNotes.classList.add('hidden');
+  }
+
+  chipBrowser.textContent = `🌐 Engine: ${engineLabel}`;
+  chipMedia.textContent = s.blockMedia ? '🖼️ Gambar/Video: OFF (Ringan)' : '🖼️ Gambar/Video: ON (Tampil)';
+  chipText.textContent = s.textOnlyMode ? '📄 Mode Teks Saja: ON' : '📄 Mode Teks Saja: OFF (HTML)';
+
+  btnLaunchGmail.textContent = isRunning
+    ? `🚀 Buka / Tambah Jendela di ${engineLabel}`
+    : `🚀 Buka Gmail di ${engineLabel}`;
+  btnCloseGmail.classList.toggle('hidden', !isRunning);
+  btnDashPin.textContent = active.pinned ? '📌 Lepas Pin' : '📌 Sematkan';
 }
 
 function renderAll() {
   renderGroups();
+  renderBrowserSelect();
   renderAccounts();
-  renderTopbarAndSettings();
+  renderTopbarAndDashboard();
 }
 
 // Event Listeners
@@ -327,8 +357,9 @@ document.getElementById('form-account').addEventListener('submit', async (e) => 
     await window.vicGmail.updateAccount(id, payload);
     showToast('Akun diperbarui');
   } else {
-    await window.vicGmail.addAccount(payload);
-    showToast('Akun Gmail baru ditambahkan');
+    const acc = await window.vicGmail.addAccount(payload);
+    showToast('Akun Gmail baru ditambahkan — klik Buka Gmail untuk login');
+    if (acc) await launchGmailAccount(acc);
   }
   closeModal('modal-account');
 });
@@ -342,58 +373,73 @@ document.getElementById('form-bulk').addEventListener('submit', async (e) => {
   showToast(`Berhasil menambahkan ${res.count} akun!`);
 });
 
+// Dashboard buttons
+btnLaunchGmail.addEventListener('click', () => {
+  const active = state.accounts.find((a) => a.id === state.activeAccountId);
+  if (active) launchGmailAccount(active);
+});
+
+btnCloseGmail.addEventListener('click', () => {
+  const active = state.accounts.find((a) => a.id === state.activeAccountId);
+  if (active) handleAccountAction('sleep', active);
+});
+
+document.getElementById('btn-dash-edit').addEventListener('click', () => {
+  const active = state.accounts.find((a) => a.id === state.activeAccountId);
+  if (active) handleAccountAction('edit', active);
+});
+
+btnDashPin.addEventListener('click', () => {
+  const active = state.accounts.find((a) => a.id === state.activeAccountId);
+  if (active) handleAccountAction('pin', active);
+});
+
+document.getElementById('btn-dash-delete').addEventListener('click', () => {
+  const active = state.accounts.find((a) => a.id === state.activeAccountId);
+  if (active) handleAccountAction('delete', active);
+});
+
 // Toggle Gambar/Video ON/OFF
 btnToggleMedia.addEventListener('click', async () => {
   const next = !state.settings.blockMedia;
   await window.vicGmail.updateSettings({ blockMedia: next });
-  showToast(next ? 'Gambar & Video dimatikan (Mode Ringan)' : 'Gambar & Video diaktifkan');
+  showToast(
+    next
+      ? 'Gambar & Video OFF (Mode Ringan) — berlaku saat jendela Gmail dibuka'
+      : 'Gambar & Video ON — buka ulang jendela Gmail untuk menampilkan gambar'
+  );
 });
 
 // Toggle Teks Saja ON/OFF
 btnToggleTextOnly.addEventListener('click', async () => {
   const next = !state.settings.textOnlyMode;
   await window.vicGmail.updateSettings({ textOnlyMode: next });
-  showToast(next ? 'Mode Teks Saja aktif (HTML berat disembunyikan)' : 'Mode HTML Penuh aktif');
+  showToast(
+    next
+      ? 'Mode Teks Saja ON (HTML & font berat dinonaktifkan)'
+      : 'Mode HTML Penuh aktif'
+  );
 });
 
-// Sidebar toggle
 document.getElementById('btn-toggle-sidebar').addEventListener('click', async () => {
   await window.vicGmail.updateSettings({ sidebarCollapsed: !state.settings.sidebarCollapsed });
 });
 
-// Navigation
-btnBack.addEventListener('click', () => window.vicGmail.navAction('back'));
-btnForward.addEventListener('click', () => window.vicGmail.navAction('forward'));
-document.getElementById('btn-reload').addEventListener('click', () => window.vicGmail.navAction('reload'));
-document.getElementById('btn-home').addEventListener('click', () => window.vicGmail.navAction('home'));
-
-// Zoom
-document.getElementById('btn-zoom-out').addEventListener('click', async () => {
-  const next = Math.max(0.7, Math.round(((state.settings.zoomFactor || 1.0) - 0.1) * 10) / 10);
-  await window.vicGmail.updateSettings({ zoomFactor: next });
-});
-document.getElementById('btn-zoom-in').addEventListener('click', async () => {
-  const next = Math.min(1.5, Math.round(((state.settings.zoomFactor || 1.0) + 0.1) * 10) / 10);
-  await window.vicGmail.updateSettings({ zoomFactor: next });
-});
-
-// Hibernate All Inactive
 document.getElementById('btn-hibernate-all').addEventListener('click', async () => {
   const res = await window.vicGmail.hibernateAllInactive();
   showToast(
     res.hibernated > 0
-      ? `${res.hibernated} akun ditidurkan — RAM lebih lega!`
-      : 'Semua akun lain sudah dalam kondisi hemat RAM'
+      ? `${res.hibernated} jendela Gmail ditutup — RAM lebih lega (login tetap aman)!`
+      : 'Tidak ada jendela Gmail yang sedang terbuka'
   );
 });
 
 // Settings Modal
 document.getElementById('btn-settings').addEventListener('click', () => openModal('modal-settings'));
 
-document.getElementById('set-max-views').addEventListener('change', async (e) => {
-  const val = Math.min(15, Math.max(1, parseInt(e.target.value, 10) || 5));
-  await window.vicGmail.updateSettings({ maxActiveViews: val });
-  showToast(`Maksimal akun aktif di RAM: ${val}`);
+browserSelectEl.addEventListener('change', async (e) => {
+  await window.vicGmail.updateSettings({ browserPath: e.target.value });
+  showToast('Engine browser Chromium diperbarui');
 });
 
 document.getElementById('btn-export-json').addEventListener('click', async () => {
@@ -427,9 +473,7 @@ const updErrorText = document.getElementById('upd-error-text');
 const btnStartDownload = document.getElementById('btn-start-download');
 const btnInstallNow = document.getElementById('btn-install-now');
 
-btnUpdatePill.addEventListener('click', () => {
-  openModal('modal-update');
-});
+btnUpdatePill.addEventListener('click', () => openModal('modal-update'));
 
 document.getElementById('btn-check-update').addEventListener('click', async () => {
   showToast('Memeriksa versi terbaru...');
@@ -498,18 +542,9 @@ window.vicGmail.onStateSync((payload) => {
   state.settings = { ...state.settings, ...(payload.settings || {}) };
   state.activeAccountId = payload.activeAccountId || null;
   state.loadedAccountIds = payload.loadedAccountIds || [];
-  state.unreadMap = payload.unreadMap || {};
+  state.installedBrowsers = payload.installedBrowsers || [];
+  state.activeBrowserName = payload.activeBrowserName || null;
   renderAll();
-});
-
-window.vicGmail.onViewStatus((status) => {
-  loadingSpinner.classList.toggle('hidden', !status.isLoading);
-  btnBack.disabled = !status.canGoBack;
-  btnForward.disabled = !status.canGoForward;
-});
-
-window.vicGmail.onWindowResized(() => {
-  syncLayoutBounds();
 });
 
 // Init
@@ -527,6 +562,7 @@ window.vicGmail.onWindowResized(() => {
   state.settings = { ...state.settings, ...(initial.settings || {}) };
   state.activeAccountId = initial.activeAccountId || null;
   state.loadedAccountIds = initial.loadedAccountIds || [];
+  state.installedBrowsers = initial.installedBrowsers || [];
+  state.activeBrowserName = initial.activeBrowserName || null;
   renderAll();
-  syncLayoutBounds();
 })();

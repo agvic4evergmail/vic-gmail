@@ -8,21 +8,15 @@ contextBridge.exposeInMainWorld('vicGmail', {
   updateAccount: (id, patch) => ipcRenderer.invoke('accounts:update', { id, patch }),
   deleteAccount: (id, clearSession) => ipcRenderer.invoke('accounts:delete', { id, clearSession }),
   selectAccount: (id) => ipcRenderer.invoke('accounts:select', id),
+  launchAccount: (id) => ipcRenderer.invoke('accounts:launch', id),
   hibernateAccount: (id) => ipcRenderer.invoke('accounts:hibernate', id),
   hibernateAllInactive: () => ipcRenderer.invoke('accounts:hibernate-all'),
   exportAccounts: () => ipcRenderer.invoke('accounts:export'),
   importAccounts: () => ipcRenderer.invoke('accounts:import'),
 
-  // Settings (Media/HTML toggles, RAM pool, Zoom)
+  // Settings
   getSettings: () => ipcRenderer.invoke('settings:get'),
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
-
-  // Navigation for active Gmail view
-  navAction: (action) => ipcRenderer.invoke('nav:action', action),
-
-  // Layout & modal sync with WebContentsView
-  setLayout: (bounds) => ipcRenderer.send('ui:set-layout', bounds),
-  setModalOpen: (isOpen) => ipcRenderer.send('ui:set-modal-open', isOpen),
 
   // App utilities
   openDataFolder: () => ipcRenderer.invoke('app:open-data-folder'),
@@ -44,15 +38,5 @@ contextBridge.exposeInMainWorld('vicGmail', {
     const handler = (_event, data) => cb(data);
     ipcRenderer.on('state:sync', handler);
     return () => ipcRenderer.removeListener('state:sync', handler);
-  },
-  onViewStatus: (cb) => {
-    const handler = (_event, data) => cb(data);
-    ipcRenderer.on('view:status', handler);
-    return () => ipcRenderer.removeListener('view:status', handler);
-  },
-  onWindowResized: (cb) => {
-    const handler = () => cb();
-    ipcRenderer.on('window:resized', handler);
-    return () => ipcRenderer.removeListener('window:resized', handler);
   }
 });

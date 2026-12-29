@@ -12,10 +12,11 @@ const DEFAULT_COLORS = [
 const DEFAULT_SETTINGS = {
   blockMedia: true,        // Default OFF untuk gambar & video (hemat RAM & kuota)
   textOnlyMode: true,      // Default ON untuk mode teks saja (strip HTML berat)
-  maxActiveViews: 5,       // Maksimal akun aktif di RAM bersamaan (auto-hibernate sisanya)
+  maxActiveViews: 5,       // Maksimal akun aktif di RAM bersamaan
   sidebarWidth: 276,
   sidebarCollapsed: false,
-  zoomFactor: 1.0
+  zoomFactor: 1.0,
+  browserPath: ''          // Kosong = otomatis pilih Chrome / Chromium / Brave / Edge
 };
 
 class Store {
