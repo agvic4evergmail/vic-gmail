@@ -34,6 +34,7 @@
     "mac": {
       "category": "public.app-category.productivity",
       "icon": "assets/icon.png",
+      "artifactName": "VIC-GMAIL-${version}-${arch}.${ext}",
       "target": [
         {
           "target": "dmg",
@@ -62,10 +63,14 @@
       ]
     },
     "nsis": {
+      "artifactName": "VIC-GMAIL-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "VIC-GMAIL-Portable-${version}.${ext}"
     }
   }
 }

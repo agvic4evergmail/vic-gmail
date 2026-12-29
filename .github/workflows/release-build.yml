@@ -1,0 +1,114 @@
+name: Auto-Build & Release VIC GMAIL (Mac + Windows -> Website)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-mac:
+    name: Build macOS (.dmg arm64 & x64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-installers
+          path: dist/*.dmg
+
+  build-win:
+    name: Build Windows (.exe Setup & Portable)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win-installers
+          path: |
+            dist/VIC-GMAIL-Setup-*.exe
+            dist/VIC-GMAIL-Portable-*.exe
+
+  publish-and-deploy:
+    name: Publish GitHub Release & Auto-Update viccry.id/vic-gmail
+    needs: [build-mac, build-win]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Determine Version & Tag
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Create/Update GitHub Release with Installers
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: VIC GMAIL ${{ steps.meta.outputs.tag }}
+          body: |
+            Rilis otomatis **VIC GMAIL ${{ steps.meta.outputs.tag }}** untuk macOS (Apple Silicon & Intel) dan Windows (Installer Setup & Portable).
+          files: release-files/*
+
+      - name: Update landing-page/version.json automatically
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          TAG="${{ steps.meta.outputs.tag }}"
+          BASE="https://github.com/${{ github.repository }}/releases/download/${TAG}"
+          cat <<EOF > landing-page/version.json
+          {
+            "version": "${VERSION}",
+            "notes": "Support macOS (Apple Silicon & Intel) & Windows 10/11 64-bit • 100+ Akun Anti-Logout & Mode Teks Saja",
+            "macArm64Dmg": "${BASE}/VIC-GMAIL-${VERSION}-arm64.dmg",
+            "macIntelDmg": "${BASE}/VIC-GMAIL-${VERSION}-x64.dmg",
+            "winExe": "${BASE}/VIC-GMAIL-Setup-${VERSION}.exe",
+            "winPortable": "${BASE}/VIC-GMAIL-Portable-${VERSION}.exe"
+          }
+          EOF
+
+      - name: Commit updated version.json to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add landing-page/version.json
+          git diff --cached --quiet || git commit -m "chore: update download links to ${{ steps.meta.outputs.tag }}"
+          git push origin main
+
+      - name: Auto-Deploy landing-page ke cPanel (viccry.id/vic-gmail)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./landing-page/
+          server-dir: ./
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/downloads/**
