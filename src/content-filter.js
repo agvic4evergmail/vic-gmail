@@ -183,7 +183,7 @@ function configureSession(ses, getSettings) {
   const cleanUA = getCleanBrowserUserAgent();
   ses.setUserAgent(cleanUA);
 
-  // Pastikan header tidak membocorkan "Electron" atau Client Hints Chromium ke Google Sign-In
+  // Pastikan header tidak membocorkan "Electron" ke Google Sign-In
   ses.webRequest.onBeforeSendHeaders((details, callback) => {
     const headers = { ...details.requestHeaders };
     let uaKey = 'User-Agent';
@@ -191,9 +191,10 @@ function configureSession(ses, getSettings) {
       const lower = key.toLowerCase();
       if (lower === 'user-agent') {
         uaKey = key;
-      } else if (lower.startsWith('sec-ch-ua')) {
-        // Hapus semua Sec-CH-UA* agar konsisten dengan Firefox & tidak membocorkan Electron
-        delete headers[key];
+      } else if (lower.startsWith('sec-ch-ua') && typeof headers[key] === 'string') {
+        headers[key] = headers[key]
+          .replace(/Electron/gi, 'Google Chrome')
+          .replace(/VIC GMAIL/gi, 'Google Chrome');
       }
     }
     headers[uaKey] = cleanUA;

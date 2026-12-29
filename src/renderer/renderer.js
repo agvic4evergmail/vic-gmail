@@ -34,8 +34,6 @@ const activeName = document.getElementById('active-name');
 const activeEmail = document.getElementById('active-email');
 const loadingSpinner = document.getElementById('loading-spinner');
 
-const btnChromeLogin = document.getElementById('btn-chrome-login');
-const chromeLoginLabel = document.getElementById('chrome-login-label');
 const btnToggleMedia = document.getElementById('toggle-media');
 const toggleMediaState = document.getElementById('toggle-media-state');
 const btnToggleTextOnly = document.getElementById('toggle-text-only');
@@ -264,16 +262,8 @@ function renderTopbarAndSettings() {
     activeAvatar.textContent = (active.name || 'G').charAt(0).toUpperCase();
     activeName.textContent = active.name;
     activeEmail.textContent = active.email || 'Belum login';
-
-    // Tampilkan tombol Login via Chrome (1x) bila sedang di halaman login atau ingin login ulang
-    btnChromeLogin.classList.toggle('hidden', !state.needsLogin && !state.isChromeLoginRunning);
-    btnChromeLogin.disabled = state.isChromeLoginRunning;
-    chromeLoginLabel.textContent = state.isChromeLoginRunning
-      ? 'Menunggu Login Chrome...'
-      : 'Login via Chrome (1x)';
   } else {
     activeAccountPill.classList.add('hidden');
-    btnChromeLogin.classList.add('hidden');
     emptyState.classList.remove('hidden');
   }
 }
@@ -335,7 +325,7 @@ document.getElementById('form-account').addEventListener('submit', async (e) => 
     showToast('Akun diperbarui');
   } else {
     await window.vicGmail.addAccount(payload);
-    showToast('Akun ditambahkan — klik "🔑 Login via Chrome (1x)" di atas untuk login!');
+    showToast('Akun Gmail baru ditambahkan');
   }
   closeModal('modal-account');
 });
@@ -347,18 +337,6 @@ document.getElementById('form-bulk').addEventListener('submit', async (e) => {
   const res = await window.vicGmail.bulkAddAccounts({ rawText, defaultGroup });
   closeModal('modal-bulk');
   showToast(`Berhasil menambahkan ${res.count} akun!`);
-});
-
-// 1-Click Chrome Login -> Auto-Sync Cookie into VIC GMAIL!
-btnChromeLogin.addEventListener('click', async () => {
-  if (!state.activeAccountId) return;
-  showToast('Membuka Chrome untuk login 1x — begitu masuk Inbox, otomatis pindah ke dalam VIC GMAIL!', 5000);
-  const res = await window.vicGmail.chromeLogin(state.activeAccountId);
-  if (res && res.ok) {
-    showToast(`✅ Login berhasil! (${res.importedCookies} sesi cookie disinkronkan ke dalam VIC GMAIL)`, 4000);
-  } else if (res && !res.canceled) {
-    showToast(`Gagal login Chrome: ${res.error || 'Terjadi kesalahan'}`, 4500);
-  }
 });
 
 // Toggles
@@ -519,12 +497,6 @@ window.vicGmail.onViewStatus((status) => {
   loadingSpinner.classList.toggle('hidden', !status.isLoading);
   btnBack.disabled = !status.canGoBack;
   btnForward.disabled = !status.canGoForward;
-  const prevNeedsLogin = state.needsLogin;
-  state.needsLogin = Boolean(status.needsLogin);
-  renderTopbarAndSettings();
-  if (!prevNeedsLogin && state.needsLogin && !state.isChromeLoginRunning) {
-    showToast('Klik tombol "🔑 Login via Chrome (1x)" di atas — otomatis masuk ke dalam aplikasi!', 4500);
-  }
 });
 
 window.vicGmail.onWindowResized(() => {
