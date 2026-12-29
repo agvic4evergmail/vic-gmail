@@ -808,10 +808,12 @@
       </div>
       <div class="faq-list">
         <div class="faq-item">
-          <h4>Saat pertama kali membuka di macOS muncul peringatan keamanan, bagaimana caranya?</h4>
-          <p>Klik kanan pada aplikasi <strong>VIC GMAIL.app</strong> di folder Applications → pilih
-            <strong>Open</strong> → klik <strong>Open</strong>. Jika masih terblokir, buka
-            <em>System Settings → Privacy &amp; Security</em> lalu klik <strong>Open Anyway</strong>.
+          <h4>Di MacBook (terutama M1/M2/M3/M4) muncul pesan "VIC GMAIL is damaged and can't be opened"?</h4>
+          <p>Aplikasi <strong>tidak rusak</strong> — pesan ini muncul dari Gatekeeper macOS untuk aplikasi gratis tanpa
+            sertifikat Apple Developer berbayar. Setelah memindahkan <strong>VIC GMAIL.app</strong> ke folder
+            <strong>Applications</strong>, buka <strong>Terminal</strong> lalu jalankan perintah ini sekali saja:
+            <br /><code style="display:inline-block;margin-top:8px;padding:6px 10px;user-select:all;">xattr -cr "/Applications/VIC GMAIL.app"</code>
+            <br />Setelah itu, klik dua kali <strong>VIC GMAIL</strong> dan aplikasi akan langsung terbuka normal.
           </p>
         </div>
         <div class="faq-item">
