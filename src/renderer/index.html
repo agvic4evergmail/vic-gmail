@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIC GMAIL</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-left">
+          <div class="brand-logo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="4" width="20" height="16" rx="3" fill="#ea4335"/>
+              <path d="M4 6.5L12 12.5L20 6.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">VIC GMAIL</div>
+            <div id="account-count-label" class="brand-subtitle">0 akun tersimpan</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="btn-add-account" class="btn btn-primary" title="Tambah 1 akun Gmail baru">
+          <span>+ Tambah</span>
+        </button>
+        <button id="btn-bulk-add" class="btn btn-secondary" title="Tambah banyak akun sekaligus (paste daftar email)">
+          <span>+ Import Banyak</span>
+        </button>
+      </div>
+
+      <div class="sidebar-search">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Cari nama, email, grup..."
+          autocomplete="off"
+        />
+        <select id="group-filter" title="Filter berdasarkan grup">
+          <option value="ALL">Semua Grup</option>
+        </select>
+      </div>
+
+      <div id="account-list" class="account-list">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="ram-status">
+          <span class="ram-dot"></span>
+          <span id="ram-status-text">Aktif: 0/5</span>
+        </div>
+        <div class="footer-btns">
+          <button id="btn-hibernate-all" class="btn-icon-text" title="Tidurkan semua akun lain agar RAM lega (tidak logout)">
+            ⚡ Hemat RAM
+          </button>
+          <button id="btn-settings" class="btn-icon" title="Pengaturan & Backup">
+            ⚙️
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN AREA -->
+    <div class="main-column">
+      <!-- TOP BAR -->
+      <header id="topbar" class="topbar">
+        <div class="topbar-left">
+          <button id="btn-toggle-sidebar" class="tool-btn" title="Sembunyikan/Tampilkan Sidebar">☰</button>
+          <div class="nav-group">
+            <button id="btn-back" class="tool-btn" title="Kembali">←</button>
+            <button id="btn-forward" class="tool-btn" title="Maju">→</button>
+            <button id="btn-reload" class="tool-btn" title="Muat Ulang">↻</button>
+            <button id="btn-home" class="tool-btn" title="Kotak Masuk (Inbox)">🏠</button>
+          </div>
+          <div id="active-account-pill" class="active-account-pill hidden">
+            <span id="active-avatar" class="mini-avatar">G</span>
+            <div class="active-meta">
+              <span id="active-name" class="active-name">-</span>
+              <span id="active-email" class="active-email">-</span>
+            </div>
+            <span id="loading-spinner" class="spinner hidden"></span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- TOMBOL ON/OFF GAMBAR & VIDEO -->
+          <button id="toggle-media" class="mode-toggle" title="Matikan gambar & video agar loading sangat ringan">
+            <span class="toggle-icon">🖼️</span>
+            <span class="toggle-label">Gambar/Video:</span>
+            <span id="toggle-media-state" class="toggle-badge">OFF</span>
+          </button>
+
+          <!-- TOMBOL ON/OFF HTML / TEKS SAJA -->
+          <button id="toggle-text-only" class="mode-toggle" title="Tampilkan hanya tulisan bersih tanpa HTML berat di dalam email">
+            <span class="toggle-icon">📄</span>
+            <span class="toggle-label">Teks Saja:</span>
+            <span id="toggle-text-only-state" class="toggle-badge">ON</span>
+          </button>
+
+          <div class="zoom-group">
+            <button id="btn-zoom-out" class="tool-btn small" title="Perkecil">−</button>
+            <span id="zoom-label" class="zoom-label">100%</span>
+            <button id="btn-zoom-in" class="tool-btn small" title="Perbesar">+</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- VIEWPORT HOST (WebContentsView di-render tepat di area ini) -->
+      <main id="viewport-host" class="viewport-host">
+        <div id="empty-state" class="empty-state">
+          <div class="empty-card">
+            <div class="empty-icon">📬</div>
+            <h1>Selamat Datang di VIC GMAIL</h1>
+            <p class="empty-desc">
+              Kelola <strong>100+ akun Gmail</strong> dalam satu aplikasi ringan tanpa pernah logout.
+              Gunakan tombol <strong>Gambar/Video OFF</strong> dan <strong>Teks Saja ON</strong> di atas
+              agar email terbuka secepat kilat hanya memuat tulisan.
+            </p>
+            <div class="feature-pills">
+              <span>🔒 Sesi Permanen (Anti-Logout)</span>
+              <span>⚡ Auto-Hibernate RAM</span>
+              <span>📄 Mode Teks Saja (Tanpa Gambar/Video/HTML)</span>
+            </div>
+            <div class="empty-actions">
+              <button id="empty-btn-add" class="btn btn-primary btn-lg">+ Tambah Akun Pertama</button>
+              <button id="empty-btn-bulk" class="btn btn-secondary btn-lg">+ Import Banyak Akun (100+)</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH / EDIT AKUN -->
+  <div id="modal-account" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-account-title">Tambah Akun Gmail</h2>
+        <button class="modal-close" data-close="modal-account">✕</button>
+      </div>
+      <form id="form-account" class="modal-body">
+        <input type="hidden" id="acc-id" />
+        <label class="field">
+          <span>Nama Label Akun *</span>
+          <input id="acc-name" type="text" placeholder="Contoh: Bisnis 01 / Toko Utama" required />
+        </label>
+        <label class="field">
+          <span>Alamat Gmail (opsional — otomatis terdeteksi setelah login)</span>
+          <input id="acc-email" type="email" placeholder="contoh@gmail.com" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Grup / Kategori</span>
+            <input id="acc-group" type="text" placeholder="Umum / Kerja / Bisnis" value="Umum" />
+          </label>
+          <label class="field color-field">
+            <span>Warna Label</span>
+            <input id="acc-color" type="color" value="#ea4335" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Catatan (opsional)</span>
+          <input id="acc-notes" type="text" placeholder="Catatan singkat untuk akun ini..." />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="modal-account">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORT BANYAK AKUN -->
+  <div id="modal-bulk" class="modal-overlay hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2>Import Banyak Akun Sekaligus</h2>
+        <button class="modal-close" data-close="modal-bulk">✕</button>
+      </div>
+      <form id="form-bulk" class="modal-body">
+        <p class="hint">
+          Masukkan 1 akun per baris. Format yang didukung:<br />
+          <code>email@gmail.com</code> atau <code>Nama Akun | email@gmail.com | Grup</code>
+        </p>
+        <label class="field">
+          <span>Grup Default</span>
+          <input id="bulk-group" type="text" value="Umum" placeholder="Contoh: Bisnis" />
+        </label>
+        <label class="field">
+          <span>Daftar Akun (bisa paste 100+ baris sekaligus)</span>
+          <textarea
+            id="bulk-textarea"
+            rows="10"
+            placeholder="akun1@gmail.com&#10;akun2@gmail.com&#10;Toko A | tokoa@gmail.com | Bisnis&#10;Admin CS | cs@gmail.com | Kerja"
+            required
+          ></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="modal-bulk">Batal</button>
+          <button type="submit" class="btn btn-primary">Tambahkan Semua</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PENGATURAN & BACKUP -->
+  <div id="modal-settings" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Pengaturan & Manajemen RAM</h2>
+        <button class="modal-close" data-close="modal-settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-item">
+          <div>
+            <div class="setting-title">Maksimal Akun Aktif di RAM</div>
+            <div class="setting-desc">
+              Akun lain otomatis di-hibernate agar laptop tetap ringan saat punya 100+ akun. Login tetap tersimpan aman.
+            </div>
+          </div>
+          <div class="setting-control">
+            <input id="set-max-views" type="number" min="1" max="15" value="5" />
+          </div>
+        </div>
+
+        <div class="setting-divider"></div>
+
+        <div class="setting-item">
+          <div>
+            <div class="setting-title">Backup & Restore Daftar Akun</div>
+            <div class="setting-desc">Simpan daftar nama/email/grup ke file JSON atau import dari backup.</div>
+          </div>
+          <div class="setting-control row-btns">
+            <button id="btn-export-json" class="btn btn-secondary">Export</button>
+            <button id="btn-import-json" class="btn btn-secondary">Import</button>
+          </div>
+        </div>
+
+        <div class="setting-divider"></div>
+
+        <div class="setting-item">
+          <div>
+            <div class="setting-title">Folder Data Sesi Login</div>
+            <div class="setting-desc">Semua cookie & sesi 100+ akun tersimpan permanen di folder ini.</div>
+          </div>
+          <div class="setting-control">
+            <button id="btn-open-folder" class="btn btn-secondary">Buka Folder</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close="modal-settings">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

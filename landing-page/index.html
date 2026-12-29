@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIC GMAIL by VICCRY.ID — Kelola 100+ Akun Gmail Anti-Logout &amp; Mode Teks Saja (Gratis)</title>
+  <meta name="description"
+    content="Aplikasi desktop GRATIS (Mac & Windows) untuk menyimpan dan mengelola 100+ akun Gmail tanpa pernah logout — dilengkapi tombol ON/OFF Gambar & Video serta Mode Teks Saja agar super ringan." />
+  <meta name="theme-color" content="#b91c1c" />
+  <link rel="canonical" href="https://viccry.id/vic-gmail/" />
+
+  <!-- Open Graph / WhatsApp / Facebook / Telegram -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="VICCRY.ID" />
+  <meta property="og:url" content="https://viccry.id/vic-gmail/" />
+  <meta property="og:title" content="VIC GMAIL — Kelola 100+ Akun Gmail Anti-Logout & Mode Teks Saja (Gratis)" />
+  <meta property="og:description"
+    content="Download gratis untuk Mac & Windows! Simpan 100+ akun Gmail tanpa logout, tombol ON/OFF Gambar/Video & HTML agar hanya memuat tulisan, Auto-Hibernate RAM, dan Import Massal." />
+  <meta property="og:image" content="https://viccry.id/vic-gmail/assets/og-thumbnail.png" />
+  <meta property="og:image:secure_url" content="https://viccry.id/vic-gmail/assets/og-thumbnail.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="VIC GMAIL by VICCRY.ID — Aplikasi Multi-Akun Gmail Ringan untuk macOS dan Windows" />
+  <meta property="og:locale" content="id_ID" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="VIC GMAIL — Kelola 100+ Akun Gmail Anti-Logout & Mode Teks Saja (Gratis)" />
+  <meta name="twitter:description"
+    content="Download gratis untuk Mac & Windows! Simpan 100+ akun Gmail tanpa logout, tombol ON/OFF Gambar/Video & HTML, Auto-Hibernate RAM, dan Import Massal." />
+  <meta name="twitter:image" content="https://viccry.id/vic-gmail/assets/og-thumbnail.png" />
+
+  <link rel="icon" type="image/png" href="./assets/logo.png" />
+  <style>
+    :root {
+      --bg: #07090f;
+      --surface: #111522;
+      --surface-2: #171d2f;
+      --border: #252e45;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --brand: #b91c1c;
+      --brand-light: #ef4444;
+      --accent: #6366f1;
+      --green: #22c55e;
+      --amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(185, 28, 28, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 80% 10%, rgba(99, 102, 241, 0.16) 0%, transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.65;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(7, 9, 15, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(37, 46, 69, 0.7);
+    }
+
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .nav-logo-box {
+      width: 40px;
+      height: 40px;
+      background: transparent;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 8px rgba(239, 68, 68, 0.35));
+    }
+
+    .nav-brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .nav-brand-text strong {
+      font-size: 15px;
+      letter-spacing: 0.4px;
+    }
+
+    .nav-brand-text span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: color 0.15s;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-cta {
+      background: linear-gradient(135deg, var(--brand), var(--brand-light));
+      color: #fff !important;
+      padding: 7px 14px;
+      border-radius: 8px;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 52px 28px 44px;
+      background: rgba(17, 21, 34, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-logo-wrap {
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 18px;
+      background: transparent;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 24px rgba(239, 68, 68, 0.4));
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(185, 28, 28, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, #ffffff 30%, #fca5a5 70%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      max-width: 700px;
+      margin: 0 auto 30px;
+      font-size: 15.5px;
+    }
+
+    .subtitle strong {
+      color: var(--text);
+    }
+
+    .downloads {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 13px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 13.5px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      opacity: 0.96;
+    }
+
+    .btn-mac {
+      background: linear-gradient(135deg, var(--brand), var(--brand-light));
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(185, 28, 28, 0.35);
+    }
+
+    .btn-mac-intel {
+      background: rgba(185, 28, 28, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .btn-win-exe {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
+    }
+
+    .btn-win-portable {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .meta {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .highlights {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .pill {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    /* Sections */
+    .section {
+      margin-top: 48px;
+    }
+
+    .section-head {
+      margin-bottom: 20px;
+    }
+
+    .section-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #f87171;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .section-head h2 {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .section-head p {
+      color: var(--muted);
+      max-width: 720px;
+      font-size: 14.5px;
+    }
+
+    /* About Box */
+    .about-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .about-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .about-list li {
+      display: flex;
+      gap: 10px;
+      font-size: 13.5px;
+      color: #cbd5e1;
+    }
+
+    .about-list .check {
+      color: var(--green);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* Feature Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(239, 68, 68, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(185, 28, 28, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+
+    .card h3 {
+      font-size: 15.5px;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .card code,
+    .about-box code,
+    .step-card code {
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    /* Capacity Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th,
+    td {
+      padding: 14px 18px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--surface-2);
+      color: #cbd5e1;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    td {
+      color: var(--muted);
+    }
+
+    td strong {
+      color: var(--text);
+    }
+
+    /* Steps */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-light));
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .step-card h3 {
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .step-card p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* FAQ */
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+
+    .faq-item h4 {
+      font-size: 14.5px;
+      margin-bottom: 6px;
+    }
+
+    .faq-item p {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 56px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-logo {
+      width: 32px;
+      height: 32px;
+      background: transparent;
+      padding: 0;
+    }
+
+    .footer-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 6px rgba(239, 68, 68, 0.3));
+    }
+
+    @media (max-width: 760px) {
+      .nav-links {
+        display: none;
+      }
+
+      .about-box {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a class="nav-brand" href="#">
+        <div class="nav-logo-box">
+          <img src="./assets/logo.png" alt="VIC GMAIL Logo" />
+        </div>
+        <div class="nav-brand-text">
+          <strong>VIC GMAIL</strong>
+          <span>by VICCRY.ID</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="#tentang">Tentang</a>
+        <a href="#fitur">Fitur Lengkap</a>
+        <a href="#kapasitas">Hemat RAM</a>
+        <a href="#panduan">Cara Pakai</a>
+        <a href="#faq">FAQ</a>
+        <a href="#download" class="nav-cta">Download Gratis</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section id="download" class="hero">
+      <div class="hero-logo-wrap">
+        <img src="./assets/logo.png" alt="VIC GMAIL by VICCRY.ID" />
+      </div>
+      <div id="versionBadge" class="badge">v1.0.0 • viccry.id/vic-gmail</div>
+      <h1>VIC GMAIL</h1>
+      <p class="subtitle">
+        Aplikasi desktop ringan dari <strong>VICCRY.ID</strong> untuk menyimpan dan mengelola
+        <strong>100+ akun Gmail</strong> dalam satu aplikasi <strong>tanpa pernah logout</strong> —
+        lengkap dengan tombol <strong>ON/OFF Gambar &amp; Video</strong> serta <strong>Mode Teks Saja</strong>
+        agar email terbuka secepat kilat hanya memuat tulisan.
+      </p>
+
+      <div class="downloads">
+        <a id="btnMacArm" class="btn btn-mac" href="./downloads/VIC GMAIL-1.0.0-arm64.dmg" download>
+          ⬇ macOS Apple Silicon (.dmg)
+        </a>
+        <a id="btnMacIntel" class="btn btn-mac-intel" href="./downloads/VIC GMAIL-1.0.0.dmg" download>
+          ⬇ macOS Intel (.dmg)
+        </a>
+        <a id="btnWinExe" class="btn btn-win-exe" href="./downloads/VIC GMAIL Setup 1.0.0.exe" download>
+          ⬇ Windows Installer (.exe)
+        </a>
+        <a id="btnWinPortable" class="btn btn-win-portable" href="./downloads/VIC GMAIL 1.0.0.exe" download>
+          ⬇ Windows Portable (.exe)
+        </a>
+      </div>
+      <div id="releaseMeta" class="meta">Support macOS (Apple Silicon &amp; Intel) &amp; Windows 10/11 64-bit • 100% Gratis</div>
+
+      <div class="highlights">
+        <span class="pill">✨ Aplikasi 100% Gratis</span>
+        <span class="pill">🔒 100+ Akun Anti-Logout</span>
+        <span class="pill">🖼️ Tombol ON/OFF Gambar &amp; Video</span>
+        <span class="pill">📄 Mode Teks Saja (Tanpa HTML Berat)</span>
+        <span class="pill">⚡ Auto-Hibernate Hemat RAM</span>
+        <span class="pill">📋 Import Massal 100+ Email</span>
+        <span class="pill">💾 Backup &amp; Restore JSON</span>
+      </div>
+    </section>
+
+    <!-- Tentang -->
+    <section id="tentang" class="section">
+      <div class="section-head">
+        <span class="section-tag">Tentang Aplikasi</span>
+        <h2>Kenapa Menggunakan VIC GMAIL?</h2>
+        <p>Mengelola ratusan akun Gmail di browser biasa membuat sesi sering logout, profil Chrome berantakan, dan RAM
+          cepat penuh oleh gambar serta HTML berat. VIC GMAIL menyatukan semuanya dalam satu aplikasi desktop yang
+          ringan, rapi, dan permanen.</p>
+      </div>
+      <div class="about-box">
+        <div>
+          <h3 style="font-size: 18px; margin-bottom: 10px;">100+ Akun Gmail, Tetap Login, Super Ringan</h3>
+          <p style="color: var(--muted); font-size: 14px;">
+            Setiap akun di VIC GMAIL memiliki partisi sesi terisolasi
+            (<code>persist:gmail-&lt;id&gt;</code>) sehingga cookies dan sesi login Google tidak pernah saling menimpa
+            dan <strong>tidak logout</strong> walau aplikasi ditutup. Ditambah tombol <strong>Gambar/Video OFF</strong>
+            dan <strong>Mode Teks Saja</strong>, membaca kode OTP atau isi email jadi instan tanpa beban media.
+          </p>
+        </div>
+        <ul class="about-list">
+          <li><span class="check">✓</span><span>Tidak perlu lagi buat 100 profil Chrome atau login ulang tiap kali buka email.</span></li>
+          <li><span class="check">✓</span><span>Klik 1 tombol untuk mematikan gambar, video, dan HTML berat agar hanya tampil tulisan.</span></li>
+          <li><span class="check">✓</span><span>Otomatis menidurkan (Auto-Hibernate) akun yang tidak dipakai agar RAM tetap lega.</span></li>
+          <li><span class="check">✓</span><span>Bisa langsung paste 100+ daftar akun sekaligus lewat fitur Import Massal.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Fitur Lengkap -->
+    <section id="fitur" class="section">
+      <div class="section-head">
+        <span class="section-tag">Fitur Lengkap</span>
+        <h2>Dirancang Khusus untuk 100+ Akun Gmail</h2>
+        <p>Ringan di perangkat spesifikasi rendah sekalipun, dengan kontrol penuh atas gambar, video, HTML email, dan
+          penggunaan RAM.</p>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="card-icon">🔒</div>
+          <h3>100+ Akun Anti-Logout</h3>
+          <p>Setiap akun berjalan di partisi <code>persist:gmail-&lt;id&gt;</code> yang terpisah penuh. Sesi login
+            Google tersimpan permanen di disk dan tetap aktif meski aplikasi ditutup atau komputer restart.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🖼️</div>
+          <h3>Tombol ON/OFF Gambar &amp; Video</h3>
+          <p>Matikan pemuatan gambar, GIF, video, audio, dan pixel tracker di dalam isi email hanya dengan 1 klik.
+            Halaman login Google (<code>accounts.google.com</code>) tetap aman sehingga 2FA &amp; captcha tetap lancar.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">📄</div>
+          <h3>Mode Teks Saja (Strip HTML)</h3>
+          <p>Aktifkan <strong>Teks Saja: ON</strong> untuk menghapus layout tabel newsletter, banner dekoratif,
+            background image, dan font web berat — isi email tampil bersih hanya tulisan &amp; link aktif.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3>Auto-Hibernate Hemat RAM</h3>
+          <p>Secara default hanya maksimal <strong>5 akun aktif</strong> di RAM pada saat bersamaan (bisa diatur 1–15).
+            Akun lainnya otomatis ditidurkan untuk membebaskan RAM <strong>tanpa logout</strong>.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">📋</div>
+          <h3>Import Massal 100+ Akun</h3>
+          <p>Punya daftar ratusan email? Cukup klik <strong>+ Import Banyak</strong> lalu paste daftar
+            <code>email@gmail.com</code> atau format <code>Nama | email@gmail.com | Grup</code> — semua langsung
+            tersusun rapi.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🔍</div>
+          <h3>Cari Cepat, Grup &amp; Pin</h3>
+          <p>Temukan akun dari ratusan daftar dalam sekejap lewat kotak pencarian, filter berdasarkan grup (Kerja,
+            Bisnis, Toko, dll.), serta sematkan akun paling penting ke bagian paling atas.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🔔</div>
+          <h3>Auto-Deteksi Email &amp; Unread</h3>
+          <p>Setelah kamu login ke Gmail, alamat email otomatis terisi ke profil akun beserta lencana jumlah pesan
+            belum dibaca (<em>unread badge</em>) di sidebar.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">💾</div>
+          <h3>Backup &amp; Restore JSON</h3>
+          <p>Ekspor seluruh daftar nama, email, grup, dan warna label ke file JSON kapan saja, plus tombol pintas untuk
+            membuka folder penyimpanan sesi login lokal.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kapasitas RAM -->
+    <section id="kapasitas" class="section">
+      <div class="section-head">
+        <span class="section-tag">Panduan Performa</span>
+        <h2>Ringan Walau Menyimpan 100+ Akun</h2>
+        <p>Berkat kombinasi <strong>Auto-Hibernate</strong> dan <strong>Mode Teks Saja (Gambar/Video OFF)</strong>,
+          jumlah akun tersimpan tidak terbatas sementara RAM tetap super irit.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>RAM Laptop / PC</th>
+              <th>Batas Akun Aktif di Pengaturan</th>
+              <th>Total Akun Gmail Tersimpan</th>
+              <th>Rekomendasi Mode</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>4 – 8 GB RAM</strong></td>
+              <td>2 – 4 akun aktif bersamaan</td>
+              <td>100 – 200+ akun</td>
+              <td>Gambar/Video: OFF + Teks Saja: ON</td>
+            </tr>
+            <tr>
+              <td><strong>16 GB RAM</strong></td>
+              <td>5 – 8 akun aktif bersamaan</td>
+              <td>200 – 500+ akun</td>
+              <td>Default (5 akun aktif) + klik ⚡ Hemat RAM kapan saja</td>
+            </tr>
+            <tr>
+              <td><strong>32 GB+ RAM</strong></td>
+              <td>10 – 15 akun aktif bersamaan</td>
+              <td>Tidak terbatas</td>
+              <td>Bebas pindah mode Teks Saja atau HTML Penuh</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Panduan -->
+    <section id="panduan" class="section">
+      <div class="section-head">
+        <span class="section-tag">Mulai Cepat</span>
+        <h2>Cara Menggunakan VIC GMAIL</h2>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <span class="step-num">1</span>
+          <h3>Download &amp; Buka Aplikasi</h3>
+          <p>Pilih installer <strong>macOS</strong> (<code>.dmg</code>) atau <strong>Windows</strong>
+            (<code>.exe</code> Setup / Portable) sesuai perangkat kamu.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">2</span>
+          <h3>Tambah / Import 100+ Akun</h3>
+          <p>Klik <strong>+ Tambah</strong> untuk 1 akun, atau <strong>+ Import Banyak</strong> untuk menempelkan
+            ratusan daftar akun Gmail sekaligus.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">3</span>
+          <h3>Login Sekali Saja</h3>
+          <p>Klik akun di sidebar lalu login Gmail seperti biasa. Sesi login akan tersimpan permanen di partisi masing-masing.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">4</span>
+          <h3>Atur Mode Ringan di Bar Atas</h3>
+          <p>Biarkan <strong>Gambar/Video: OFF</strong> &amp; <strong>Teks Saja: ON</strong> agar super ringan, atau
+            klik tombolnya kapan saja bila ingin melihat gambar di suatu email.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section">
+      <div class="section-head">
+        <span class="section-tag">Pertanyaan Umum</span>
+        <h2>FAQ &amp; Tips Instalasi</h2>
+      </div>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h4>Saat pertama kali membuka di macOS muncul peringatan keamanan, bagaimana caranya?</h4>
+          <p>Klik kanan pada aplikasi <strong>VIC GMAIL.app</strong> di folder Applications → pilih
+            <strong>Open</strong> → klik <strong>Open</strong>. Jika masih terblokir, buka
+            <em>System Settings → Privacy &amp; Security</em> lalu klik <strong>Open Anyway</strong>.
+          </p>
+        </div>
+        <div class="faq-item">
+          <h4>Di Windows muncul layar biru "Windows protected your PC" (SmartScreen)?</h4>
+          <p>Ini normal untuk aplikasi gratis tanpa sertifikat berbayar. Cukup klik <strong>More info</strong> lalu klik
+            <strong>Run anyway</strong> untuk melanjutkan instalasi.
+          </p>
+        </div>
+        <div class="faq-item">
+          <h4>Apakah akun Gmail akan logout saat saya klik "Hemat RAM" atau Auto-Hibernate berjalan?</h4>
+          <p><strong>Tidak.</strong> Fitur Hibernate hanya menutup tampilan sementara di memori (RAM) untuk meringankan
+            laptop. Seluruh cookies dan sesi login tetap tersimpan aman di penyimpanan lokal, sehingga saat akun diklik
+            kembali langsung masuk ke Inbox tanpa login ulang.</p>
+        </div>
+        <div class="faq-item">
+          <h4>Bagaimana jika ada 1 email penting yang gambarnya ingin saya lihat?</h4>
+          <p>Cukup klik tombol <strong>Gambar/Video</strong> di pojok kanan atas menjadi <strong>ON (Tampil)</strong>.
+            Halaman akan otomatis memuat ulang gambar di email tersebut. Setelah selesai, klik lagi menjadi
+            <strong>OFF (Ringan)</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="footer-brand">
+        <div class="footer-logo">
+          <img src="./assets/logo.png" alt="VICCRY.ID" />
+        </div>
+        <span><strong>VICCRY.ID</strong> — abstract mind • absurd thoughts</span>
+      </div>
+      <div>&copy; VICCRY.ID • VIC GMAIL Multi-Account Desktop Manager</div>
+    </footer>
+  </main>
+
+  <script>
+    fetch('./version.json?t=' + Date.now())
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        const badge = document.getElementById('versionBadge');
+        if (badge && data.version) badge.textContent = 'v' + data.version + ' • viccry.id/vic-gmail';
+        const btnMacArm = document.getElementById('btnMacArm');
+        const btnMacIntel = document.getElementById('btnMacIntel');
+        const btnWinExe = document.getElementById('btnWinExe');
+        const btnWinPortable = document.getElementById('btnWinPortable');
+        if (btnMacArm && data.macArm64Dmg) btnMacArm.href = data.macArm64Dmg;
+        if (btnMacIntel && data.macIntelDmg) btnMacIntel.href = data.macIntelDmg;
+        if (btnWinExe && data.winExe) btnWinExe.href = data.winExe;
+        if (btnWinPortable && data.winPortable) btnWinPortable.href = data.winPortable;
+        const meta = document.getElementById('releaseMeta');
+        if (meta && data.notes) meta.textContent = 'Rilis v' + data.version + ' — ' + data.notes;
+      })
+      .catch(() => { });
+  </script>
+</body>
+
+</html>

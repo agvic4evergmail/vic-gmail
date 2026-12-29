@@ -1,0 +1,32 @@
+name: Auto-Deploy VIC GMAIL ke cPanel (viccry.id/vic-gmail)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "landing-page/**"
+      - ".github/workflows/deploy-cpanel.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy landing-page ke cPanel
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync landing-page ke cPanel via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./landing-page/
+          server-dir: ./
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/downloads/**

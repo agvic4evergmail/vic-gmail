@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "notes": "Support macOS (Apple Silicon & Intel) & Windows 10/11 64-bit • 100+ Akun Anti-Logout & Mode Teks Saja",
+  "macArm64Dmg": "./downloads/VIC GMAIL-1.0.0-arm64.dmg",
+  "macIntelDmg": "./downloads/VIC GMAIL-1.0.0.dmg",
+  "winExe": "./downloads/VIC GMAIL Setup 1.0.0.exe",
+  "winPortable": "./downloads/VIC GMAIL 1.0.0.exe"
+}
