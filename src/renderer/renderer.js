@@ -15,7 +15,9 @@ const state = {
   isChromeLoginRunning: false,
   needsLogin: false,
   searchQuery: '',
-  groupFilter: 'ALL'
+  groupFilter: 'ALL',
+  bulkMode: false,
+  selectedIds: new Set()
 };
 
 // DOM elements
@@ -43,6 +45,16 @@ const zoomLabel = document.getElementById('zoom-label');
 const btnBack = document.getElementById('btn-back');
 const btnForward = document.getElementById('btn-forward');
 const toastEl = document.getElementById('toast');
+
+const btnBulkMode = document.getElementById('btn-bulk-mode');
+const bulkBar = document.getElementById('bulk-bar');
+const bulkSelectAll = document.getElementById('bulk-select-all');
+const bulkSelectedCount = document.getElementById('bulk-selected-count');
+
+const metricsPill = document.getElementById('metrics-pill');
+const metricsDot = document.getElementById('metrics-dot');
+const metricsCpu = document.getElementById('metrics-cpu');
+const metricsRam = document.getElementById('metrics-ram');
 
 let toastTimer = null;
 function showToast(msg, duration = 3000) {
@@ -106,11 +118,9 @@ function renderGroups() {
   }
 }
 
-function renderAccounts() {
+function getFilteredAccounts() {
   const q = state.searchQuery.trim().toLowerCase();
-  const loadedSet = new Set(state.loadedAccountIds);
-
-  const filtered = state.accounts
+  return state.accounts
     .filter((a) => {
       if (state.groupFilter !== 'ALL' && (a.group || 'Umum') !== state.groupFilter) {
         return false;
@@ -128,9 +138,32 @@ function renderAccounts() {
       if (!a.pinned && b.pinned) return 1;
       return (a.createdAt || 0) - (b.createdAt || 0);
     });
+}
+
+function updateBulkBarUI(filtered) {
+  btnBulkMode.classList.toggle('active', state.bulkMode);
+  bulkBar.classList.toggle('hidden', !state.bulkMode);
+  if (!state.bulkMode) return;
+
+  // Bersihkan ID yang sudah tidak ada di daftar akun
+  const validIds = new Set(state.accounts.map((a) => a.id));
+  for (const id of Array.from(state.selectedIds)) {
+    if (!validIds.has(id)) state.selectedIds.delete(id);
+  }
+
+  bulkSelectedCount.textContent = `${state.selectedIds.size} dipilih`;
+  const allFilteredSelected =
+    filtered.length > 0 && filtered.every((a) => state.selectedIds.has(a.id));
+  bulkSelectAll.checked = allFilteredSelected;
+}
+
+function renderAccounts() {
+  const loadedSet = new Set(state.loadedAccountIds);
+  const filtered = getFilteredAccounts();
 
   accountCountLabel.textContent = `${state.accounts.length} akun tersimpan`;
   ramStatusText.textContent = `Aktif: ${state.loadedAccountIds.length}/${state.settings.maxActiveViews}`;
+  updateBulkBarUI(filtered);
 
   accountListEl.innerHTML = '';
 
@@ -147,6 +180,7 @@ function renderAccounts() {
   for (const acc of filtered) {
     const isActive = acc.id === state.activeAccountId;
     const isLoaded = loadedSet.has(acc.id);
+    const isSelected = state.selectedIds.has(acc.id);
     const unread = state.unreadMap[acc.id] || 0;
 
     const item = document.createElement('div');
@@ -156,6 +190,7 @@ function renderAccounts() {
     const initial = (acc.name || acc.email || 'G').trim().charAt(0).toUpperCase();
 
     item.innerHTML = `
+      ${state.bulkMode ? `<input type="checkbox" class="acc-checkbox" ${isSelected ? 'checked' : ''} />` : ''}
       <div class="acc-avatar" style="background:${acc.color || '#ea4335'}">
         ${initial}
         ${isLoaded ? '<span class="acc-loaded-dot" title="Sedang aktif di RAM"></span>' : ''}
@@ -182,6 +217,15 @@ function renderAccounts() {
     item.querySelector('.acc-email').textContent = acc.email || 'Klik untuk buka & login Gmail...';
 
     item.addEventListener('click', (e) => {
+      if (state.bulkMode) {
+        if (state.selectedIds.has(acc.id)) {
+          state.selectedIds.delete(acc.id);
+        } else {
+          state.selectedIds.add(acc.id);
+        }
+        renderAccounts();
+        return;
+      }
       const actionBtn = e.target.closest('[data-act]');
       if (actionBtn) {
         e.stopPropagation();
@@ -337,6 +381,99 @@ document.getElementById('form-bulk').addEventListener('submit', async (e) => {
   const res = await window.vicGmail.bulkAddAccounts({ rawText, defaultGroup });
   closeModal('modal-bulk');
   showToast(`Berhasil menambahkan ${res.count} akun!`);
+});
+
+// Bulk Selection / Bulk Edit / Bulk Delete / Bulk Sleep
+btnBulkMode.addEventListener('click', () => {
+  state.bulkMode = !state.bulkMode;
+  if (!state.bulkMode) state.selectedIds.clear();
+  renderAccounts();
+});
+
+document.getElementById('btn-bulk-cancel').addEventListener('click', () => {
+  state.bulkMode = false;
+  state.selectedIds.clear();
+  renderAccounts();
+});
+
+bulkSelectAll.addEventListener('change', (e) => {
+  const filtered = getFilteredAccounts();
+  if (e.target.checked) {
+    for (const acc of filtered) state.selectedIds.add(acc.id);
+  } else {
+    for (const acc of filtered) state.selectedIds.delete(acc.id);
+  }
+  renderAccounts();
+});
+
+document.getElementById('btn-bulk-edit').addEventListener('click', () => {
+  if (state.selectedIds.size === 0) {
+    showToast('Pilih minimal 1 akun terlebih dahulu');
+    return;
+  }
+  document.getElementById('modal-bulk-edit-title').textContent = `Edit Massal (${state.selectedIds.size} Akun)`;
+  document.getElementById('bulk-edit-group').value = '';
+  document.getElementById('bulk-edit-pin').value = 'UNCHANGED';
+  document.getElementById('bulk-edit-use-color').checked = false;
+  document.getElementById('bulk-edit-notes').value = '';
+  openModal('modal-bulk-edit');
+});
+
+document.getElementById('form-bulk-edit').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const ids = Array.from(state.selectedIds);
+  if (ids.length === 0) return;
+
+  const patch = {};
+  const groupVal = document.getElementById('bulk-edit-group').value.trim();
+  const pinVal = document.getElementById('bulk-edit-pin').value;
+  const useColor = document.getElementById('bulk-edit-use-color').checked;
+  const colorVal = document.getElementById('bulk-edit-color').value;
+  const notesVal = document.getElementById('bulk-edit-notes').value.trim();
+
+  if (groupVal) patch.group = groupVal;
+  if (pinVal === 'PIN') patch.pinned = true;
+  if (pinVal === 'UNPIN') patch.pinned = false;
+  if (useColor) patch.color = colorVal;
+  if (notesVal) patch.notes = notesVal;
+
+  const res = await window.vicGmail.bulkUpdateAccounts(ids, patch);
+  closeModal('modal-bulk-edit');
+  state.bulkMode = false;
+  state.selectedIds.clear();
+  showToast(`Berhasil mengedit ${res.count} akun sekaligus!`);
+});
+
+document.getElementById('btn-bulk-sleep').addEventListener('click', async () => {
+  const ids = Array.from(state.selectedIds);
+  if (ids.length === 0) {
+    showToast('Pilih minimal 1 akun terlebih dahulu');
+    return;
+  }
+  const res = await window.vicGmail.bulkHibernateAccounts(ids);
+  state.bulkMode = false;
+  state.selectedIds.clear();
+  renderAccounts();
+  showToast(`${res.count} akun ditidurkan (RAM lebih lega, login aman)`);
+});
+
+document.getElementById('btn-bulk-delete').addEventListener('click', async () => {
+  const ids = Array.from(state.selectedIds);
+  if (ids.length === 0) {
+    showToast('Pilih minimal 1 akun terlebih dahulu');
+    return;
+  }
+  const ok = await window.vicGmail.confirmDialog({
+    title: 'Hapus Massal Akun Gmail',
+    message: `Hapus ${ids.length} akun Gmail yang dipilih?`,
+    detail: 'Seluruh sesi login dan cookies untuk akun-akun yang dipilih akan ikut dihapus.'
+  });
+  if (ok) {
+    const res = await window.vicGmail.bulkDeleteAccounts(ids, true);
+    state.bulkMode = false;
+    state.selectedIds.clear();
+    showToast(`Berhasil menghapus ${res.count} akun!`);
+  }
 });
 
 // Toggles
@@ -505,6 +642,27 @@ window.vicGmail.onWindowResized(() => {
 
 window.vicGmail.onChromeLoginStatus((msg) => {
   if (msg) showToast(msg, 4000);
+});
+
+window.vicGmail.onAppMetrics((m) => {
+  if (!m) return;
+  metricsCpu.textContent = `CPU ${m.cpuPercent.toFixed(1)}%`;
+  const ramLabel =
+    m.appRamMB >= 1024 ? `${(m.appRamMB / 1024).toFixed(2)} GB` : `${m.appRamMB} MB`;
+  metricsRam.textContent = `RAM ${ramLabel}`;
+
+  metricsDot.classList.remove('ok', 'warn', 'high');
+  if (m.appRamMB >= 3072) {
+    metricsDot.classList.add('high');
+  } else if (m.appRamMB >= 1536) {
+    metricsDot.classList.add('warn');
+  } else {
+    metricsDot.classList.add('ok');
+  }
+
+  metricsPill.title =
+    `VIC GMAIL: CPU ${m.cpuPercent.toFixed(1)}% • RAM ${ramLabel} (${m.processCount} proses)\n` +
+    `RAM Sistem: ${m.usedSysGB} GB / ${m.totalSysGB} GB terpakai (Sisa ${m.freeSysGB} GB)`;
 });
 
 // Init

@@ -41,9 +41,30 @@
           placeholder="Cari nama, email, grup..."
           autocomplete="off"
         />
-        <select id="group-filter" title="Filter berdasarkan grup">
-          <option value="ALL">Semua Grup</option>
-        </select>
+        <div class="filter-row">
+          <select id="group-filter" title="Filter berdasarkan grup">
+            <option value="ALL">Semua Grup</option>
+          </select>
+          <button id="btn-bulk-mode" class="btn-select-mode" title="Pilih banyak akun untuk Edit Massal atau Hapus Massal">
+            ☑️ Pilih
+          </button>
+        </div>
+      </div>
+
+      <!-- BULK SELECTION ACTION BAR -->
+      <div id="bulk-bar" class="bulk-bar hidden">
+        <div class="bulk-bar-top">
+          <label class="bulk-check-all">
+            <input type="checkbox" id="bulk-select-all" />
+            <span id="bulk-selected-count">0 dipilih</span>
+          </label>
+          <button id="btn-bulk-cancel" class="bulk-link-btn">Tutup</button>
+        </div>
+        <div class="bulk-bar-actions">
+          <button id="btn-bulk-edit" class="bulk-act-btn" title="Edit Grup, Warna, atau Pin semua akun terpilih">✏️ Edit</button>
+          <button id="btn-bulk-sleep" class="bulk-act-btn" title="Tidurkan semua akun terpilih untuk hemat RAM">💤 Sleep</button>
+          <button id="btn-bulk-delete" class="bulk-act-btn danger" title="Hapus semua akun terpilih">🗑️ Hapus</button>
+        </div>
       </div>
 
       <div id="account-list" class="account-list"></div>
@@ -87,6 +108,14 @@
         </div>
 
         <div class="topbar-right">
+          <!-- MONITOR CPU & RAM REAL-TIME VIC GMAIL -->
+          <div id="metrics-pill" class="metrics-pill" title="Penggunaan CPU & RAM aplikasi VIC GMAIL secara real-time">
+            <span id="metrics-dot" class="metrics-dot ok"></span>
+            <span id="metrics-cpu">CPU 0.0%</span>
+            <span class="metrics-sep">•</span>
+            <span id="metrics-ram">RAM 0 MB</span>
+          </div>
+
           <!-- NOTIFIKASI UPDATE OTOMATIS -->
           <button id="btn-update-pill" class="update-pill hidden" title="Versi baru VIC GMAIL tersedia! Klik untuk update">
             🚀 <span id="update-pill-text">Update Tersedia</span>
@@ -207,6 +236,48 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-close="modal-bulk">Batal</button>
           <button type="submit" class="btn btn-primary">Tambahkan Semua</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT MASSAL AKUN -->
+  <div id="modal-bulk-edit" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-bulk-edit-title">Edit Massal Akun</h2>
+        <button class="modal-close" data-close="modal-bulk-edit">✕</button>
+      </div>
+      <form id="form-bulk-edit" class="modal-body">
+        <p class="hint">Kosongkan kolom yang tidak ingin diubah. Perubahan akan diterapkan ke semua akun yang dipilih.</p>
+        <label class="field">
+          <span>Ubah Grup / Kategori</span>
+          <input id="bulk-edit-group" type="text" placeholder="Biarkan kosong jika tidak diubah (misal: Bisnis)" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Ubah Status Pin</span>
+            <select id="bulk-edit-pin" class="setting-select" style="max-width:100%;height:36px;">
+              <option value="UNCHANGED">Tidak diubah</option>
+              <option value="PIN">📌 Sematkan Semua</option>
+              <option value="UNPIN">Lepas Pin Semua</option>
+            </select>
+          </label>
+          <label class="field color-field">
+            <span>Ubah Warna</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input id="bulk-edit-use-color" type="checkbox" title="Centang untuk mengubah warna" />
+              <input id="bulk-edit-color" type="color" value="#ea4335" style="flex:1;" />
+            </div>
+          </label>
+        </div>
+        <label class="field">
+          <span>Ubah Catatan (opsional)</span>
+          <input id="bulk-edit-notes" type="text" placeholder="Biarkan kosong jika tidak diubah..." />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="modal-bulk-edit">Batal</button>
+          <button type="submit" class="btn btn-primary">Terapkan ke Semua</button>
         </div>
       </form>
     </div>

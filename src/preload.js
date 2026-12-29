@@ -7,6 +7,9 @@ contextBridge.exposeInMainWorld('vicGmail', {
   bulkAddAccounts: (payload) => ipcRenderer.invoke('accounts:bulk-add', payload),
   updateAccount: (id, patch) => ipcRenderer.invoke('accounts:update', { id, patch }),
   deleteAccount: (id, clearSession) => ipcRenderer.invoke('accounts:delete', { id, clearSession }),
+  bulkUpdateAccounts: (ids, patch) => ipcRenderer.invoke('accounts:bulk-update', { ids, patch }),
+  bulkDeleteAccounts: (ids, clearSession) => ipcRenderer.invoke('accounts:bulk-delete', { ids, clearSession }),
+  bulkHibernateAccounts: (ids) => ipcRenderer.invoke('accounts:bulk-hibernate', { ids }),
   selectAccount: (id) => ipcRenderer.invoke('accounts:select', id),
   chromeLogin: (id) => ipcRenderer.invoke('accounts:chrome-login', id),
   hibernateAccount: (id) => ipcRenderer.invoke('accounts:hibernate', id),
@@ -60,5 +63,10 @@ contextBridge.exposeInMainWorld('vicGmail', {
     const handler = (_event, msg) => cb(msg);
     ipcRenderer.on('chrome-login:status', handler);
     return () => ipcRenderer.removeListener('chrome-login:status', handler);
+  },
+  onAppMetrics: (cb) => {
+    const handler = (_event, data) => cb(data);
+    ipcRenderer.on('app:metrics', handler);
+    return () => ipcRenderer.removeListener('app:metrics', handler);
   }
 });

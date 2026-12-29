@@ -1,5 +1,6 @@
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const {
   app,
   BrowserWindow,
@@ -42,6 +43,53 @@ let currentAccountId = null;
 let viewBounds = { x: 276, y: 52, width: 960, height: 700 };
 let isModalOpen = false;
 let isChromeLoginRunning = false;
+let metricsTimer = null;
+
+function collectAppMetrics() {
+  try {
+    const metrics = app.getAppMetrics();
+    let totalCpu = 0;
+    let totalRamKB = 0;
+    for (const m of metrics) {
+      if (m.cpu && typeof m.cpu.percentCPUUsage === 'number') {
+        totalCpu += m.cpu.percentCPUUsage;
+      }
+      if (m.memory && typeof m.memory.workingSetSize === 'number') {
+        totalRamKB += m.memory.workingSetSize;
+      }
+    }
+    const appRamMB = Math.round(totalRamKB / 1024);
+    const totalSysGB = +(os.totalmem() / (1024 ** 3)).toFixed(1);
+    const freeSysGB = +(os.freemem() / (1024 ** 3)).toFixed(1);
+    const usedSysGB = +(totalSysGB - freeSysGB).toFixed(1);
+
+    return {
+      cpuPercent: +totalCpu.toFixed(1),
+      appRamMB,
+      processCount: metrics.length,
+      usedSysGB,
+      totalSysGB,
+      freeSysGB
+    };
+  } catch {
+    return {
+      cpuPercent: 0,
+      appRamMB: 0,
+      processCount: 0,
+      usedSysGB: 0,
+      totalSysGB: 0,
+      freeSysGB: 0
+    };
+  }
+}
+
+function startMetricsMonitor() {
+  if (metricsTimer) clearInterval(metricsTimer);
+  metricsTimer = setInterval(() => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.webContents.send('app:metrics', collectAppMetrics());
+  }, 2500);
+}
 
 function getPartitionName(accountId) {
   return `persist:gmail-${accountId}`;
@@ -384,6 +432,10 @@ function createMainWindow() {
   mainWindow.on('leave-full-screen', syncBoundsSoon);
 
   mainWindow.on('closed', () => {
+    if (metricsTimer) {
+      clearInterval(metricsTimer);
+      metricsTimer = null;
+    }
     for (const id of Array.from(activeViews.keys())) {
       destroyView(id);
     }
@@ -392,6 +444,8 @@ function createMainWindow() {
 
   mainWindow.webContents.on('did-finish-load', () => {
     broadcastState();
+    startMetricsMonitor();
+    mainWindow.webContents.send('app:metrics', collectAppMetrics());
     const lastId = store.getLastActiveAccountId();
     if (lastId && store.getAccount(lastId)) {
       selectAccount(lastId);
@@ -460,6 +514,53 @@ function registerIpcHandlers() {
     }
     broadcastState();
     return ok;
+  });
+
+  ipcMain.handle('accounts:bulk-update', (_event, { ids, patch }) => {
+    const count = store.bulkUpdateAccounts(ids, patch || {});
+    broadcastState();
+    return { count };
+  });
+
+  ipcMain.handle('accounts:bulk-delete', async (_event, { ids, clearSession }) => {
+    if (!Array.isArray(ids) || ids.length === 0) return { count: 0 };
+    for (const id of ids) {
+      destroyView(id);
+      if (clearSession) {
+        try {
+          const ses = session.fromPartition(getPartitionName(id));
+          await ses.clearStorageData();
+          await ses.clearCache();
+        } catch {}
+      }
+    }
+    const count = store.bulkDeleteAccounts(ids);
+    if (ids.includes(currentAccountId)) {
+      const next = store.getAccounts()[0];
+      if (next) {
+        selectAccount(next.id);
+      } else {
+        currentAccountId = null;
+        updateActiveViewBounds();
+      }
+    }
+    broadcastState();
+    return { count };
+  });
+
+  ipcMain.handle('accounts:bulk-hibernate', (_event, { ids }) => {
+    if (!Array.isArray(ids)) return { count: 0 };
+    let count = 0;
+    for (const id of ids) {
+      if (activeViews.has(id)) {
+        if (id === currentAccountId) currentAccountId = null;
+        destroyView(id);
+        count++;
+      }
+    }
+    updateActiveViewBounds();
+    broadcastState();
+    return { count };
   });
 
   ipcMain.handle('accounts:select', (_event, id) => selectAccount(id));

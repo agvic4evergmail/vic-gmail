@@ -170,6 +170,40 @@ class Store {
     return true;
   }
 
+  bulkUpdateAccounts(ids, patch) {
+    if (!Array.isArray(ids) || ids.length === 0) return 0;
+    const idSet = new Set(ids);
+    const allowed = ['group', 'color', 'pinned', 'notes'];
+    let count = 0;
+    for (const acc of this.data.accounts) {
+      if (!idSet.has(acc.id)) continue;
+      for (const key of allowed) {
+        if (patch[key] !== undefined && patch[key] !== '') {
+          acc[key] = patch[key];
+        }
+      }
+      if (typeof patch.pinned === 'boolean') {
+        acc.pinned = patch.pinned;
+      }
+      count++;
+    }
+    if (count > 0) this._save();
+    return count;
+  }
+
+  bulkDeleteAccounts(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return 0;
+    const idSet = new Set(ids);
+    const before = this.data.accounts.length;
+    this.data.accounts = this.data.accounts.filter((a) => !idSet.has(a.id));
+    const removed = before - this.data.accounts.length;
+    if (idSet.has(this.data.lastActiveAccountId)) {
+      this.data.lastActiveAccountId = this.data.accounts[0]?.id || null;
+    }
+    if (removed > 0) this._save();
+    return removed;
+  }
+
   getSettings() {
     return { ...this.data.settings };
   }
