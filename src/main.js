@@ -11,6 +11,7 @@ const {
   Menu
 } = require('electron');
 const { Store } = require('./store');
+const { AutoUpdater } = require('./updater');
 const {
   configureSession,
   applyLightweightCSS,
@@ -27,6 +28,7 @@ const GMAIL_URL = 'https://mail.google.com/mail/u/0/';
 
 let mainWindow = null;
 let store = null;
+let updater = null;
 
 // Map<accountId, { view: WebContentsView, lastAccessed: number, unreadCount: number, isLoading: boolean, currentUrl: string, cssKeys: object }>
 const activeViews = new Map();
@@ -393,6 +395,13 @@ function createMainWindow() {
     if (lastId && store.getAccount(lastId)) {
       selectAccount(lastId);
     }
+    // Cek update otomatis 4 detik setelah aplikasi terbuka, lalu setiap 6 jam
+    setTimeout(() => {
+      if (updater) updater.checkForUpdates(true);
+    }, 4000);
+    setInterval(() => {
+      if (updater) updater.checkForUpdates(true);
+    }, 6 * 60 * 60 * 1000);
   });
 }
 
@@ -601,13 +610,24 @@ function registerIpcHandlers() {
     activeViewsCount: activeViews.size,
     maxActiveViews: store.getSettings().maxActiveViews,
     userDataPath: app.getPath('userData'),
-    platform: process.platform
+    platform: process.platform,
+    appVersion: app.getVersion()
   }));
+
+  // Auto-Updater IPC
+  ipcMain.handle('updater:check', () => updater.checkForUpdates(false));
+  ipcMain.handle('updater:download', () => updater.downloadUpdate());
+  ipcMain.handle('updater:install', () => updater.installDownloadedUpdate());
 }
 
 if (gotLock) {
   app.whenReady().then(() => {
     store = new Store();
+    updater = new AutoUpdater((payload) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('updater:event', payload);
+      }
+    });
     registerIpcHandlers();
     createMainWindow();
 

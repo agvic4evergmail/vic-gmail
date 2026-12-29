@@ -29,6 +29,16 @@ contextBridge.exposeInMainWorld('vicGmail', {
   getStats: () => ipcRenderer.invoke('app:get-stats'),
   confirmDialog: (payload) => ipcRenderer.invoke('dialog:confirm', payload),
 
+  // Auto-Updater
+  checkForUpdates: () => ipcRenderer.invoke('updater:check'),
+  downloadUpdate: () => ipcRenderer.invoke('updater:download'),
+  installUpdate: () => ipcRenderer.invoke('updater:install'),
+  onUpdaterEvent: (cb) => {
+    const handler = (_event, data) => cb(data);
+    ipcRenderer.on('updater:event', handler);
+    return () => ipcRenderer.removeListener('updater:event', handler);
+  },
+
   // Events from Main
   onStateSync: (cb) => {
     const handler = (_event, data) => cb(data);

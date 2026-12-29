@@ -89,6 +89,11 @@
         </div>
 
         <div class="topbar-right">
+          <!-- NOTIFIKASI UPDATE OTOMATIS -->
+          <button id="btn-update-pill" class="update-pill hidden" title="Versi baru VIC GMAIL tersedia! Klik untuk update">
+            🚀 <span id="update-pill-text">Update Tersedia</span>
+          </button>
+
           <!-- TOMBOL ON/OFF GAMBAR & VIDEO -->
           <button id="toggle-media" class="mode-toggle" title="Matikan gambar & video agar loading sangat ringan">
             <span class="toggle-icon">🖼️</span>
@@ -253,9 +258,55 @@
             <button id="btn-open-folder" class="btn btn-secondary">Buka Folder</button>
           </div>
         </div>
+        <div class="setting-divider"></div>
+
+        <div class="setting-item">
+          <div>
+            <div class="setting-title">Pembaruan Aplikasi (<span id="app-version-label">v1.1.0</span>)</div>
+            <div class="setting-desc">Periksa versi terbaru otomatis dari viccry.id/vic-gmail tanpa kehilangan sesi login.</div>
+          </div>
+          <div class="setting-control">
+            <button id="btn-check-update" class="btn btn-secondary">Cek Update</button>
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-primary" data-close="modal-settings">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AUTO-UPDATE -->
+  <div id="modal-update" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🚀 Update VIC GMAIL Tersedia</h2>
+        <button class="modal-close" data-close="modal-update">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="update-versions">
+          <span class="ver-badge old" id="upd-current-ver">v1.0.0</span>
+          <span class="ver-arrow">→</span>
+          <span class="ver-badge new" id="upd-latest-ver">v1.1.0</span>
+        </div>
+        <p id="upd-notes" class="hint">Pembaruan terbaru tersedia untuk VIC GMAIL.</p>
+        <p class="hint" style="color:#4ade80;">
+          🔒 Semua 100+ sesi login Gmail kamu tetap tersimpan aman dan tidak akan logout setelah update.
+        </p>
+
+        <div id="upd-progress-wrap" class="progress-wrap hidden">
+          <div class="progress-bar-bg">
+            <div id="upd-progress-fill" class="progress-bar-fill" style="width:0%"></div>
+          </div>
+          <div id="upd-progress-text" class="progress-text">Mengunduh 0%...</div>
+        </div>
+
+        <div id="upd-error-text" class="upd-error hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="modal-update">Nanti Saja</button>
+        <button type="button" id="btn-start-download" class="btn btn-primary">⬇ Download Update</button>
+        <button type="button" id="btn-install-now" class="btn btn-green hidden">✨ Install &amp; Buka Update</button>
       </div>
     </div>
   </div>

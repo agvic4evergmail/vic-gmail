@@ -414,6 +414,84 @@ document.getElementById('btn-open-folder').addEventListener('click', () => {
   window.vicGmail.openDataFolder();
 });
 
+// Auto-Updater UI Logic
+const btnUpdatePill = document.getElementById('btn-update-pill');
+const updatePillText = document.getElementById('update-pill-text');
+const updCurrentVer = document.getElementById('upd-current-ver');
+const updLatestVer = document.getElementById('upd-latest-ver');
+const updNotes = document.getElementById('upd-notes');
+const updProgressWrap = document.getElementById('upd-progress-wrap');
+const updProgressFill = document.getElementById('upd-progress-fill');
+const updProgressText = document.getElementById('upd-progress-text');
+const updErrorText = document.getElementById('upd-error-text');
+const btnStartDownload = document.getElementById('btn-start-download');
+const btnInstallNow = document.getElementById('btn-install-now');
+
+btnUpdatePill.addEventListener('click', () => {
+  openModal('modal-update');
+});
+
+document.getElementById('btn-check-update').addEventListener('click', async () => {
+  showToast('Memeriksa versi terbaru...');
+  const res = await window.vicGmail.checkForUpdates();
+  if (res.status === 'available') {
+    closeModal('modal-settings');
+    openModal('modal-update');
+  } else if (res.status === 'up-to-date') {
+    showToast(`VIC GMAIL v${res.currentVersion} sudah versi terbaru!`);
+  } else if (res.status === 'error') {
+    showToast(`Gagal cek update: ${res.error}`);
+  }
+});
+
+btnStartDownload.addEventListener('click', async () => {
+  btnStartDownload.disabled = true;
+  btnStartDownload.textContent = 'Mengunduh...';
+  updErrorText.classList.add('hidden');
+  updProgressWrap.classList.remove('hidden');
+  await window.vicGmail.downloadUpdate();
+});
+
+btnInstallNow.addEventListener('click', async () => {
+  btnInstallNow.disabled = true;
+  btnInstallNow.textContent = 'Membuka Installer...';
+  await window.vicGmail.installUpdate();
+});
+
+window.vicGmail.onUpdaterEvent((ev) => {
+  if (!ev) return;
+  if (ev.status === 'available') {
+    btnUpdatePill.classList.remove('hidden');
+    updatePillText.textContent = `Update v${ev.latestVersion}`;
+    updCurrentVer.textContent = `v${ev.currentVersion}`;
+    updLatestVer.textContent = `v${ev.latestVersion}`;
+    updNotes.textContent = ev.notes || `Versi v${ev.latestVersion} siap diunduh.`;
+    updErrorText.classList.add('hidden');
+    if (ev.silent) {
+      showToast(`🚀 Update VIC GMAIL v${ev.latestVersion} tersedia! Klik tombol Update di atas.`);
+    }
+  } else if (ev.status === 'downloading') {
+    updProgressWrap.classList.remove('hidden');
+    updProgressFill.style.width = `${ev.percent || 0}%`;
+    updProgressText.textContent = `Mengunduh ${ev.percent || 0}% (${ev.receivedMB} MB / ${ev.totalMB} MB)`;
+  } else if (ev.status === 'downloaded') {
+    updProgressFill.style.width = '100%';
+    updProgressText.textContent = 'Download selesai 100% — siap dipasang!';
+    btnStartDownload.classList.add('hidden');
+    btnInstallNow.classList.remove('hidden');
+    btnInstallNow.disabled = false;
+    btnInstallNow.textContent =
+      document.body.classList.contains('platform-win32')
+        ? '✨ Install & Restart Sekarang'
+        : '✨ Buka Installer (.dmg)';
+  } else if (ev.status === 'error' && !ev.silent) {
+    btnStartDownload.disabled = false;
+    btnStartDownload.textContent = '⬇ Coba Download Lagi';
+    updErrorText.textContent = ev.error || 'Terjadi kesalahan saat update.';
+    updErrorText.classList.remove('hidden');
+  }
+});
+
 // IPC Listeners
 window.vicGmail.onStateSync((payload) => {
   state.accounts = payload.accounts || [];
@@ -439,6 +517,10 @@ window.vicGmail.onWindowResized(() => {
   const stats = await window.vicGmail.getStats();
   if (stats && stats.platform) {
     document.body.classList.add(`platform-${stats.platform}`);
+  }
+  if (stats && stats.appVersion) {
+    const verEl = document.getElementById('app-version-label');
+    if (verEl) verEl.textContent = `v${stats.appVersion}`;
   }
   const initial = await window.vicGmail.listAccounts();
   state.accounts = initial.accounts || [];
