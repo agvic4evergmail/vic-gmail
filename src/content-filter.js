@@ -166,15 +166,14 @@ function isEmailMediaUrl(urlStr) {
 }
 
 function getCleanBrowserUserAgent() {
-  // Menggunakan Firefox Desktop UA + menghapus header Sec-CH-UA adalah solusi resmi
-  // yang terbukti lolos proteksi Google Sign-In ("This browser or app may not be secure") di Electron.
+  const chromeVersion = process.versions.chrome || '134.0.0.0';
   if (process.platform === 'darwin') {
-    return 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:136.0) Gecko/20100101 Firefox/136.0';
+    return `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`;
   }
   if (process.platform === 'win32') {
-    return 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:136.0) Gecko/20100101 Firefox/136.0';
+    return `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`;
   }
-  return 'Mozilla/5.0 (X11; Linux x86_64; rv:136.0) Gecko/20100101 Firefox/136.0';
+  return `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`;
 }
 
 /**

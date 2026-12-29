@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('vicGmail', {
   updateAccount: (id, patch) => ipcRenderer.invoke('accounts:update', { id, patch }),
   deleteAccount: (id, clearSession) => ipcRenderer.invoke('accounts:delete', { id, clearSession }),
   selectAccount: (id) => ipcRenderer.invoke('accounts:select', id),
-  launchAccount: (id) => ipcRenderer.invoke('accounts:launch', id),
+  chromeLogin: (id) => ipcRenderer.invoke('accounts:chrome-login', id),
   hibernateAccount: (id) => ipcRenderer.invoke('accounts:hibernate', id),
   hibernateAllInactive: () => ipcRenderer.invoke('accounts:hibernate-all'),
   exportAccounts: () => ipcRenderer.invoke('accounts:export'),
@@ -17,6 +17,13 @@ contextBridge.exposeInMainWorld('vicGmail', {
   // Settings
   getSettings: () => ipcRenderer.invoke('settings:get'),
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
+
+  // Navigation for embedded Gmail view
+  navAction: (action) => ipcRenderer.invoke('nav:action', action),
+
+  // Layout & modal sync with WebContentsView
+  setLayout: (bounds) => ipcRenderer.send('ui:set-layout', bounds),
+  setModalOpen: (isOpen) => ipcRenderer.send('ui:set-modal-open', isOpen),
 
   // App utilities
   openDataFolder: () => ipcRenderer.invoke('app:open-data-folder'),
@@ -38,5 +45,20 @@ contextBridge.exposeInMainWorld('vicGmail', {
     const handler = (_event, data) => cb(data);
     ipcRenderer.on('state:sync', handler);
     return () => ipcRenderer.removeListener('state:sync', handler);
+  },
+  onViewStatus: (cb) => {
+    const handler = (_event, data) => cb(data);
+    ipcRenderer.on('view:status', handler);
+    return () => ipcRenderer.removeListener('view:status', handler);
+  },
+  onWindowResized: (cb) => {
+    const handler = () => cb();
+    ipcRenderer.on('window:resized', handler);
+    return () => ipcRenderer.removeListener('window:resized', handler);
+  },
+  onChromeLoginStatus: (cb) => {
+    const handler = (_event, msg) => cb(msg);
+    ipcRenderer.on('chrome-login:status', handler);
+    return () => ipcRenderer.removeListener('chrome-login:status', handler);
   }
 });

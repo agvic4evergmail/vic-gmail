@@ -1057,6 +1057,37 @@ body.platform-win32 .sidebar-brand {
   max-width: 170px;
 }
 
+.chrome-login-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+  color: #111827;
+  border: none;
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.4);
+  animation: pulseAmber 2s infinite;
+}
+
+.chrome-login-btn:hover {
+  opacity: 0.94;
+}
+
+.chrome-login-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  animation: none;
+}
+
+@keyframes pulseAmber {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+  50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0); }
+}
+
 .hidden {
   display: none !important;
 }

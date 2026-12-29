@@ -1,0 +1,250 @@
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const net = require('net');
+const http = require('http');
+const { spawn } = require('child_process');
+const { detectInstalledBrowsers } = require('./chromium-launcher');
+
+const GMAIL_LOGIN_URL = 'https://mail.google.com/mail/u/0/';
+
+function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+function fetchCdpTargets(port) {
+  return new Promise((resolve, reject) => {
+    const req = http.get(`http://127.0.0.1:${port}/json`, { timeout: 3000 }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => (body += c));
+      res.on('end', () => {
+        try {
+          resolve(JSON.parse(body));
+        } catch (err) {
+          reject(err);
+        }
+      });
+    });
+    req.on('error', reject);
+    req.on('timeout', () => req.destroy(new Error('CDP timeout')));
+  });
+}
+
+function getAllCookiesViaCdp(wsUrl) {
+  return new Promise((resolve, reject) => {
+    const WS = globalThis.WebSocket;
+    if (!WS) {
+      return reject(new Error('WebSocket tidak tersedia di runtime ini'));
+    }
+    const ws = new WS(wsUrl);
+    const timer = setTimeout(() => {
+      try { ws.close(); } catch {}
+      reject(new Error('Timeout mengambil cookies dari Chrome'));
+    }, 8000);
+
+    ws.addEventListener('open', () => {
+      ws.send(JSON.stringify({ id: 1, method: 'Network.getAllCookies' }));
+    });
+
+    ws.addEventListener('message', (event) => {
+      try {
+        const msg = JSON.parse(String(event.data));
+        if (msg.id === 1 && msg.result && Array.isArray(msg.result.cookies)) {
+          clearTimeout(timer);
+          try { ws.close(); } catch {}
+          resolve(msg.result.cookies);
+        }
+      } catch {}
+    });
+
+    ws.addEventListener('error', (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+}
+
+function mapSameSite(val) {
+  if (!val) return 'unspecified';
+  const lower = String(val).toLowerCase();
+  if (lower === 'strict') return 'strict';
+  if (lower === 'lax') return 'lax';
+  if (lower === 'none') return 'no_restriction';
+  return 'unspecified';
+}
+
+async function importGoogleCookiesToSession(ses, cookies) {
+  let imported = 0;
+  for (const c of cookies) {
+    if (!c || !c.name || !c.domain) continue;
+    const domain = String(c.domain);
+    // Hanya impor cookie milik ekosistem Google / Gmail
+    if (
+      !domain.includes('google.com') &&
+      !domain.includes('googleusercontent.com') &&
+      !domain.includes('gstatic.com') &&
+      !domain.includes('youtube.com')
+    ) {
+      continue;
+    }
+
+    const cleanHost = domain.replace(/^\./, '');
+    const scheme = c.secure ? 'https' : 'http';
+    const cookiePath = c.path || '/';
+    const url = `${scheme}://${cleanHost}${cookiePath}`;
+
+    const details = {
+      url,
+      name: c.name,
+      value: c.value || '',
+      path: cookiePath,
+      secure: Boolean(c.secure),
+      httpOnly: Boolean(c.httpOnly),
+      sameSite: mapSameSite(c.sameSite)
+    };
+
+    // Cookie dengan prefix __Host- tidak boleh menyertakan properti domain
+    if (!c.name.startsWith('__Host-') && domain.startsWith('.')) {
+      details.domain = domain;
+    }
+
+    if (typeof c.expires === 'number' && c.expires > 0) {
+      details.expirationDate = c.expires;
+    }
+
+    try {
+      await ses.cookies.set(details);
+      imported++;
+    } catch {
+      // Abaikan cookie opsional yang ditolak Electron
+    }
+  }
+  await ses.cookies.flushStore();
+  return imported;
+}
+
+/**
+ * Jalankan login 1x di Chrome/Edge asli, lalu otomatis ambil seluruh sesi cookie Gmail
+ * dan masukkan ke partisi Electron `persist:gmail-<id>` agar Gmail langsung tampil
+ * DI DALAM aplikasi VIC GMAIL tanpa popup lagi!
+ */
+async function loginWithRealChrome({ accountId, ses, preferredBrowserPath, onStatus }) {
+  const browsers = detectInstalledBrowsers();
+  let browser = null;
+  if (preferredBrowserPath && fs.existsSync(preferredBrowserPath)) {
+    browser = { name: path.basename(preferredBrowserPath), path: preferredBrowserPath };
+  } else {
+    browser = browsers[0] || null;
+  }
+
+  if (!browser) {
+    return {
+      ok: false,
+      error: 'Google Chrome / Microsoft Edge / Brave tidak ditemukan di perangkat ini.'
+    };
+  }
+
+  const port = await getFreePort();
+  const tempProfile = fs.mkdtempSync(path.join(os.tmpdir(), `vic-gmail-login-${accountId}-`));
+
+  const cleanEnv = { ...process.env };
+  for (const key of Object.keys(cleanEnv)) {
+    if (
+      key.startsWith('ELECTRON_') ||
+      key.startsWith('CHROME_') ||
+      key.startsWith('DYLD_') ||
+      key === 'GOOGLE_API_KEY'
+    ) {
+      delete cleanEnv[key];
+    }
+  }
+
+  const args = [
+    `--user-data-dir=${tempProfile}`,
+    `--remote-debugging-port=${port}`,
+    `--app=${GMAIL_LOGIN_URL}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--window-size=560,720'
+  ];
+
+  onStatus && onStatus(`Membuka ${browser.name} untuk login aman...`);
+
+  const child = spawn(browser.path, args, {
+    detached: false,
+    env: cleanEnv,
+    stdio: 'ignore'
+  });
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let pollTimer = null;
+
+    const cleanup = () => {
+      if (pollTimer) clearInterval(pollTimer);
+      try {
+        if (child.exitCode === null) child.kill('SIGTERM');
+      } catch {}
+      setTimeout(() => {
+        try {
+          fs.rmSync(tempProfile, { recursive: true, force: true });
+        } catch {}
+      }, 1200);
+    };
+
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(result);
+    };
+
+    child.on('exit', () => {
+      if (!settled) {
+        finish({ ok: false, canceled: true, error: 'Jendela login Chrome ditutup sebelum login selesai.' });
+      }
+    });
+
+    child.on('error', (err) => {
+      finish({ ok: false, error: err.message });
+    });
+
+    // Polling setiap 1.2 detik menunggu sampai Chrome mencapai Inbox Gmail (mail.google.com/mail/u/)
+    pollTimer = setInterval(async () => {
+      if (settled) return;
+      try {
+        const targets = await fetchCdpTargets(port);
+        const gmailTab = targets.find(
+          (t) =>
+            t.type === 'page' &&
+            typeof t.url === 'string' &&
+            t.url.startsWith('https://mail.google.com/mail/u/') &&
+            !t.url.includes('ServiceLogin')
+        );
+
+        if (gmailTab && gmailTab.webSocketDebuggerUrl) {
+          clearInterval(pollTimer);
+          onStatus && onStatus('Login berhasil! Menyinkronkan sesi ke dalam VIC GMAIL...');
+          // Tunggu 1.2 detik agar seluruh cookie OSID/SAPISID selesai ditulis oleh Gmail
+          await new Promise((r) => setTimeout(r, 1200));
+          const cookies = await getAllCookiesViaCdp(gmailTab.webSocketDebuggerUrl);
+          const count = await importGoogleCookiesToSession(ses, cookies);
+          finish({ ok: true, importedCookies: count });
+        }
+      } catch {
+        // Chrome masih proses startup, tunggu poll berikutnya
+      }
+    }, 1200);
+  });
+}
+
+module.exports = { loginWithRealChrome };

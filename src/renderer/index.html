@@ -46,20 +46,18 @@
         </select>
       </div>
 
-      <div id="account-list" class="account-list">
-        <!-- Rendered dynamically -->
-      </div>
+      <div id="account-list" class="account-list"></div>
 
       <div class="sidebar-footer">
         <div class="ram-status">
           <span class="ram-dot"></span>
-          <span id="ram-status-text">Terbuka: 0</span>
+          <span id="ram-status-text">Aktif: 0/5</span>
         </div>
         <div class="footer-btns">
-          <button id="btn-hibernate-all" class="btn-icon-text" title="Tutup semua jendela Gmail agar RAM lega (tidak logout)">
-            ⚡ Tutup Semua
+          <button id="btn-hibernate-all" class="btn-icon-text" title="Tidurkan semua akun lain agar RAM lega (tidak logout)">
+            ⚡ Hemat RAM
           </button>
-          <button id="btn-settings" class="btn-icon" title="Pengaturan Browser & Backup">
+          <button id="btn-settings" class="btn-icon" title="Pengaturan & Backup">
             ⚙️
           </button>
         </div>
@@ -72,99 +70,75 @@
       <header id="topbar" class="topbar">
         <div class="topbar-left">
           <button id="btn-toggle-sidebar" class="tool-btn" title="Sembunyikan/Tampilkan Sidebar">☰</button>
-          <div id="browser-engine-pill" class="engine-pill" title="Engine browser Chromium aktif (100% lolos Google Sign-In)">
-            🌐 <span id="browser-engine-name">Mendeteksi Chromium...</span>
+          <div class="nav-group">
+            <button id="btn-back" class="tool-btn" title="Kembali">←</button>
+            <button id="btn-forward" class="tool-btn" title="Maju">→</button>
+            <button id="btn-reload" class="tool-btn" title="Muat Ulang">↻</button>
+            <button id="btn-home" class="tool-btn" title="Kotak Masuk (Inbox)">🏠</button>
+          </div>
+          <div id="active-account-pill" class="active-account-pill hidden">
+            <span id="active-avatar" class="mini-avatar">G</span>
+            <div class="active-meta">
+              <span id="active-name" class="active-name">-</span>
+              <span id="active-email" class="active-email">-</span>
+            </div>
+            <span id="loading-spinner" class="spinner hidden"></span>
           </div>
         </div>
 
         <div class="topbar-right">
+          <!-- TOMBOL LOGIN 1x VIA CHROME (Otomatis Sinkron ke Dalam Aplikasi) -->
+          <button id="btn-chrome-login" class="chrome-login-btn hidden" title="Login 1x lewat Google Chrome asli — sesi otomatis masuk ke dalam VIC GMAIL tanpa popup lagi!">
+            🔑 <span id="chrome-login-label">Login via Chrome (1x)</span>
+          </button>
+
           <!-- NOTIFIKASI UPDATE OTOMATIS -->
           <button id="btn-update-pill" class="update-pill hidden" title="Versi baru VIC GMAIL tersedia! Klik untuk update">
             🚀 <span id="update-pill-text">Update Tersedia</span>
           </button>
 
           <!-- TOMBOL ON/OFF GAMBAR & VIDEO -->
-          <button id="toggle-media" class="mode-toggle" title="Matikan gambar & video di Chromium agar loading sangat ringan">
+          <button id="toggle-media" class="mode-toggle" title="Matikan gambar & video agar loading sangat ringan">
             <span class="toggle-icon">🖼️</span>
             <span class="toggle-label">Gambar/Video:</span>
             <span id="toggle-media-state" class="toggle-badge">OFF</span>
           </button>
 
           <!-- TOMBOL ON/OFF HTML / TEKS SAJA -->
-          <button id="toggle-text-only" class="mode-toggle" title="Tampilkan hanya tulisan bersih tanpa HTML/font berat di dalam email">
+          <button id="toggle-text-only" class="mode-toggle" title="Tampilkan hanya tulisan bersih tanpa HTML berat di dalam email">
             <span class="toggle-icon">📄</span>
             <span class="toggle-label">Teks Saja:</span>
             <span id="toggle-text-only-state" class="toggle-badge">ON</span>
           </button>
+
+          <div class="zoom-group">
+            <button id="btn-zoom-out" class="tool-btn small" title="Perkecil">−</button>
+            <span id="zoom-label" class="zoom-label">100%</span>
+            <button id="btn-zoom-in" class="tool-btn small" title="Perbesar">+</button>
+          </div>
         </div>
       </header>
 
-      <!-- WORKSPACE DASHBOARD -->
+      <!-- VIEWPORT HOST (Gmail WebContentsView di-render langsung di dalam sini!) -->
       <main id="viewport-host" class="viewport-host">
-        <!-- EMPTY STATE (belum ada akun) -->
         <div id="empty-state" class="empty-state">
           <div class="empty-card">
             <div class="empty-icon">📬</div>
             <h1>Selamat Datang di VIC GMAIL</h1>
             <p class="empty-desc">
-              Kelola <strong>100+ akun Gmail</strong> menggunakan profil <strong>Chromium / Chrome asli</strong> yang terisolasi —
-              <strong>100% lolos login Google</strong>, tidak pernah logout, dan super ringan dengan tombol
-              <strong>Gambar/Video OFF</strong> &amp; <strong>Teks Saja ON</strong>.
+              Kelola <strong>100+ akun Gmail</strong> langsung <strong>di dalam 1 jendela aplikasi</strong> tanpa pernah logout.
+              Cukup klik <strong>🔑 Login via Chrome (1x)</strong> untuk akun baru — setelah itu Inbox langsung terbuka
+              di dalam VIC GMAIL dengan tombol <strong>Gambar/Video OFF</strong> &amp; <strong>Teks Saja ON</strong>!
             </p>
             <div class="feature-pills">
-              <span>🌐 Engine Chromium Asli (Anti-Blokir Login)</span>
-              <span>🔒 100+ Profil Anti-Logout</span>
-              <span>🖼️ Gambar/Video OFF &amp; Mode Teks Saja</span>
+              <span>🔒 100+ Akun Anti-Logout</span>
+              <span>🔑 Login 1x via Chrome → Masuk ke Dalam App</span>
+              <span>📄 Mode Teks Saja &amp; Hemat RAM</span>
             </div>
             <div class="empty-actions">
               <button id="empty-btn-add" class="btn btn-primary btn-lg">+ Tambah Akun Pertama</button>
               <button id="empty-btn-bulk" class="btn btn-secondary btn-lg">+ Import Banyak Akun (100+)</button>
             </div>
-          </div>
-        </div>
-
-        <!-- ACCOUNT DETAIL & LAUNCHER CARD -->
-        <div id="account-dashboard" class="empty-state hidden">
-          <div class="dash-card">
-            <div class="dash-header">
-              <div id="dash-avatar" class="dash-avatar">G</div>
-              <div class="dash-title-wrap">
-                <div class="dash-name-row">
-                  <h2 id="dash-name">Nama Akun</h2>
-                  <span id="dash-group" class="dash-group-pill">Umum</span>
-                </div>
-                <div id="dash-email" class="dash-email">email@gmail.com</div>
-                <div id="dash-status" class="dash-status">⚪ Siap dibuka — sesi tersimpan permanen</div>
-              </div>
-            </div>
-
-            <div id="dash-notes" class="dash-notes hidden"></div>
-
-            <div class="dash-mode-summary">
-              <div class="mode-chip" id="chip-browser">🌐 Engine: Google Chrome</div>
-              <div class="mode-chip" id="chip-media">🖼️ Gambar/Video: OFF (Ringan)</div>
-              <div class="mode-chip" id="chip-text">📄 Mode Teks Saja: ON</div>
-            </div>
-
-            <div class="dash-primary-actions">
-              <button id="btn-launch-gmail" class="btn btn-primary btn-xl">
-                🚀 Buka Gmail di Chromium
-              </button>
-              <button id="btn-close-gmail" class="btn btn-secondary btn-xl hidden">
-                💤 Tutup Jendela (Hemat RAM)
-              </button>
-            </div>
-
-            <div class="dash-secondary-actions">
-              <button id="btn-dash-edit" class="btn btn-secondary">✏️ Edit Akun</button>
-              <button id="btn-dash-pin" class="btn btn-secondary">📌 Sematkan</button>
-              <button id="btn-dash-delete" class="btn btn-secondary">🗑️ Hapus Akun</button>
-            </div>
-
-            <p class="dash-tip">
-              💡 <strong>Tips:</strong> Klik dua kali akun di sidebar kiri untuk langsung membuka jendela Gmail-nya.
-              Jika kamu mengubah tombol <strong>Gambar/Video</strong> atau <strong>Teks Saja</strong> di atas, tutup lalu buka ulang jendela Gmail agar pengaturan baru langsung diterapkan.
-            </p>
           </div>
         </div>
       </main>
@@ -185,7 +159,7 @@
           <input id="acc-name" type="text" placeholder="Contoh: Bisnis 01 / Toko Utama" required />
         </label>
         <label class="field">
-          <span>Alamat Gmail (opsional)</span>
+          <span>Alamat Gmail (opsional — otomatis terdeteksi setelah login)</span>
           <input id="acc-email" type="email" placeholder="contoh@gmail.com" />
         </label>
         <div class="field-row">
@@ -247,16 +221,28 @@
   <div id="modal-settings" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>Pengaturan Chromium &amp; Backup</h2>
+        <h2>Pengaturan &amp; Manajemen RAM</h2>
         <button class="modal-close" data-close="modal-settings">✕</button>
       </div>
       <div class="modal-body">
         <div class="setting-item">
           <div>
-            <div class="setting-title">Browser Chromium yang Dipakai</div>
+            <div class="setting-title">Maksimal Akun Aktif di RAM</div>
             <div class="setting-desc">
-              Pilih Google Chrome, Microsoft Edge, Brave, atau Chromium yang terinstal agar login Google 100% lancar.
+              Akun lain otomatis di-hibernate agar laptop tetap ringan saat punya 100+ akun. Login tetap aman.
             </div>
+          </div>
+          <div class="setting-control">
+            <input id="set-max-views" type="number" min="1" max="15" value="5" />
+          </div>
+        </div>
+
+        <div class="setting-divider"></div>
+
+        <div class="setting-item">
+          <div>
+            <div class="setting-title">Browser untuk Login 1x</div>
+            <div class="setting-desc">Dipakai saat klik "Login via Chrome (1x)" agar lolos proteksi login Google.</div>
           </div>
           <div class="setting-control">
             <select id="set-browser-select" class="setting-select">
@@ -282,8 +268,8 @@
 
         <div class="setting-item">
           <div>
-            <div class="setting-title">Folder Profil Sesi Chromium</div>
-            <div class="setting-desc">Semua cookie &amp; sesi login 100+ akun tersimpan permanen di folder ini.</div>
+            <div class="setting-title">Folder Data Sesi Login</div>
+            <div class="setting-desc">Semua cookie &amp; sesi 100+ akun tersimpan permanen di folder ini.</div>
           </div>
           <div class="setting-control">
             <button id="btn-open-folder" class="btn btn-secondary">Buka Folder</button>
@@ -294,8 +280,8 @@
 
         <div class="setting-item">
           <div>
-            <div class="setting-title">Pembaruan Aplikasi (<span id="app-version-label">v1.2.0</span>)</div>
-            <div class="setting-desc">Periksa versi terbaru otomatis dari viccry.id/vic-gmail tanpa kehilangan sesi login.</div>
+            <div class="setting-title">Pembaruan Aplikasi (<span id="app-version-label">v1.3.0</span>)</div>
+            <div class="setting-desc">Periksa versi terbaru otomatis dari viccry.id/vic-gmail.</div>
           </div>
           <div class="setting-control">
             <button id="btn-check-update" class="btn btn-secondary">Cek Update</button>
@@ -317,9 +303,9 @@
       </div>
       <div class="modal-body">
         <div class="update-versions">
-          <span class="ver-badge old" id="upd-current-ver">v1.1.2</span>
+          <span class="ver-badge old" id="upd-current-ver">v1.2.2</span>
           <span class="ver-arrow">→</span>
-          <span class="ver-badge new" id="upd-latest-ver">v1.2.0</span>
+          <span class="ver-badge new" id="upd-latest-ver">v1.3.0</span>
         </div>
         <p id="upd-notes" class="hint">Pembaruan terbaru tersedia untuk VIC GMAIL.</p>
         <p class="hint" style="color:#4ade80;">
