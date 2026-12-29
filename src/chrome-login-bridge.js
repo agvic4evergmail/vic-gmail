@@ -6,7 +6,7 @@ const http = require('http');
 const { spawn } = require('child_process');
 const { detectInstalledBrowsers } = require('./chromium-launcher');
 
-const GMAIL_LOGIN_URL = 'https://mail.google.com/mail/u/0/';
+const GMAIL_LOGIN_URL = 'https://accounts.google.com/ServiceLogin?service=mail&continue=https%3A%2F%2Fmail.google.com%2Fmail%2Fu%2F0%2F';
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -52,13 +52,21 @@ function getAllCookiesViaCdp(wsUrl) {
     }, 8000);
 
     ws.addEventListener('open', () => {
-      ws.send(JSON.stringify({ id: 1, method: 'Network.getAllCookies' }));
+      ws.send(JSON.stringify({ id: 1, method: 'Storage.getCookies' }));
     });
 
     ws.addEventListener('message', (event) => {
       try {
         const msg = JSON.parse(String(event.data));
-        if (msg.id === 1 && msg.result && Array.isArray(msg.result.cookies)) {
+        if (msg.id === 1) {
+          if (msg.result && Array.isArray(msg.result.cookies)) {
+            clearTimeout(timer);
+            try { ws.close(); } catch {}
+            return resolve(msg.result.cookies);
+          }
+          // Fallback ke Network.getAllCookies bila Storage.getCookies tidak didukung
+          ws.send(JSON.stringify({ id: 2, method: 'Network.getAllCookies' }));
+        } else if (msg.id === 2 && msg.result && Array.isArray(msg.result.cookies)) {
           clearTimeout(timer);
           try { ws.close(); } catch {}
           resolve(msg.result.cookies);
@@ -225,7 +233,7 @@ async function loginWithRealChrome({ accountId, ses, onStatus }) {
             t.type === 'page' &&
             typeof t.url === 'string' &&
             t.url.startsWith('https://mail.google.com/mail/u/') &&
-            !t.url.includes('ServiceLogin')
+            t.url.includes('#')
         );
 
         if (gmailTab && gmailTab.webSocketDebuggerUrl) {
