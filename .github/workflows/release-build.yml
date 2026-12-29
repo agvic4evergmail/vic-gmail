@@ -113,3 +113,16 @@ jobs:
           git add landing-page/version.json
           git diff --cached --quiet || git commit -m "chore: update GitHub CDN links to ${{ steps.meta.outputs.tag }}"
           git push origin main
+
+      - name: Cleanup old GitHub Releases (keep latest Mac & Windows only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CURRENT_TAG="${{ steps.meta.outputs.tag }}"
+          echo "Keeping latest release: ${CURRENT_TAG}"
+          gh release list --limit 100 --json tagName -q '.[].tagName' | while read -r TAG; do
+            if [ -n "$TAG" ] && [ "$TAG" != "$CURRENT_TAG" ]; then
+              echo "Deleting old release & tag: ${TAG}"
+              gh release delete "${TAG}" --yes --cleanup-tag || true
+            fi
+          done
