@@ -145,7 +145,7 @@ async function importGoogleCookiesToSession(ses, cookies) {
  * dan masukkan ke partisi Electron `persist:gmail-<id>` agar Gmail langsung tampil
  * DI DALAM aplikasi VIC GMAIL tanpa popup lagi!
  */
-async function loginWithRealChrome({ accountId, ses, onStatus }) {
+async function loginWithRealChrome({ accountId, ses, windowBounds, onStatus }) {
   const browsers = detectInstalledBrowsers();
   // Selalu prioritaskan Google Chrome (tidak pernah pakai Microsoft Edge)
   const browser =
@@ -173,14 +173,20 @@ async function loginWithRealChrome({ accountId, ses, onStatus }) {
     }
   }
 
+  const w = Math.max(520, Math.round(windowBounds?.width || 880));
+  const h = Math.max(600, Math.round(windowBounds?.height || 700));
   const args = [
     `--user-data-dir=${tempProfile}`,
     `--remote-debugging-port=${port}`,
+    `--app=${GMAIL_LOGIN_URL}`,
     '--no-first-run',
     '--no-default-browser-check',
-    '--window-size=960,740',
-    GMAIL_LOGIN_URL
+    `--window-size=${w},${h}`
   ];
+
+  if (windowBounds && typeof windowBounds.x === 'number' && typeof windowBounds.y === 'number') {
+    args.push(`--window-position=${Math.round(windowBounds.x)},${Math.round(windowBounds.y)}`);
+  }
 
   onStatus && onStatus(`Membuka ${browser.name} untuk login aman...`);
 
