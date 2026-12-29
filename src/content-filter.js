@@ -165,33 +165,36 @@ function isEmailMediaUrl(urlStr) {
   }
 }
 
-function getCleanChromeUserAgent() {
-  const chromeVersion = process.versions.chrome || '134.0.0.0';
+function getCleanBrowserUserAgent() {
+  // Menggunakan Firefox Desktop UA + menghapus header Sec-CH-UA adalah solusi resmi
+  // yang terbukti lolos proteksi Google Sign-In ("This browser or app may not be secure") di Electron.
   if (process.platform === 'darwin') {
-    return `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`;
+    return 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:136.0) Gecko/20100101 Firefox/136.0';
   }
   if (process.platform === 'win32') {
-    return `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`;
+    return 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:136.0) Gecko/20100101 Firefox/136.0';
   }
-  return `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`;
+  return 'Mozilla/5.0 (X11; Linux x86_64; rv:136.0) Gecko/20100101 Firefox/136.0';
 }
 
 /**
- * Pasang interceptor network & User-Agent bersih pada session Electron
+ * Pasang interceptor network & User-Agent aman untuk Google Sign-In pada session Electron
  */
 function configureSession(ses, getSettings) {
-  const cleanUA = getCleanChromeUserAgent();
+  const cleanUA = getCleanBrowserUserAgent();
   ses.setUserAgent(cleanUA);
 
-  // Pastikan header tidak membocorkan "Electron" ke Google Sign-In
+  // Pastikan header tidak membocorkan "Electron" atau Client Hints Chromium ke Google Sign-In
   ses.webRequest.onBeforeSendHeaders((details, callback) => {
     const headers = { ...details.requestHeaders };
     let uaKey = 'User-Agent';
     for (const key of Object.keys(headers)) {
-      if (key.toLowerCase() === 'user-agent') {
+      const lower = key.toLowerCase();
+      if (lower === 'user-agent') {
         uaKey = key;
-      } else if (key.toLowerCase() === 'sec-ch-ua' && typeof headers[key] === 'string') {
-        headers[key] = headers[key].replace(/Electron/gi, 'Google Chrome');
+      } else if (lower.startsWith('sec-ch-ua')) {
+        // Hapus semua Sec-CH-UA* agar konsisten dengan Firefox & tidak membocorkan Electron
+        delete headers[key];
       }
     }
     headers[uaKey] = cleanUA;
@@ -204,8 +207,14 @@ function configureSession(ses, getSettings) {
     const settings = getSettings();
     const { resourceType, url } = details;
 
-    // Jangan pernah ganggu proses login di accounts.google.com
-    if (url.startsWith('https://accounts.google.com/') || url.startsWith('https://accounts.youtube.com/')) {
+    // Jangan pernah ganggu proses login, 2FA, captcha, atau verifikasi akun Google
+    if (
+      url.startsWith('https://accounts.google.com/') ||
+      url.startsWith('https://accounts.youtube.com/') ||
+      url.startsWith('https://myaccount.google.com/') ||
+      url.startsWith('https://www.google.com/recaptcha/') ||
+      url.startsWith('https://www.gstatic.com/recaptcha/')
+    ) {
       return callback({ cancel: false });
     }
 
@@ -270,5 +279,5 @@ async function applyLightweightCSS(webContents, cssKeys, settings) {
 module.exports = {
   configureSession,
   applyLightweightCSS,
-  getCleanChromeUserAgent
+  getCleanBrowserUserAgent
 };

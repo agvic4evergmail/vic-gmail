@@ -15,8 +15,12 @@ const { AutoUpdater } = require('./updater');
 const {
   configureSession,
   applyLightweightCSS,
-  getCleanChromeUserAgent
+  getCleanBrowserUserAgent
 } = require('./content-filter');
+
+// Hindari deteksi otomasi/Electron oleh Google Sign-In
+app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled');
+app.userAgentFallback = getCleanBrowserUserAgent();
 
 // Pastikan single instance agar sesi partition tidak bentrok
 const gotLock = app.requestSingleInstanceLock();
@@ -168,7 +172,7 @@ function ensureAccountView(accountId) {
   });
 
   const wc = view.webContents;
-  wc.setUserAgent(getCleanChromeUserAgent());
+  wc.setUserAgent(getCleanBrowserUserAgent());
   wc.setZoomFactor(store.getSettings().zoomFactor || 1.0);
 
   const entry = {
