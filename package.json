@@ -19,9 +19,6 @@
   "build": {
     "appId": "com.vic.gmail",
     "productName": "VIC GMAIL",
-    "toolsets": {
-      "nsis": "1.2.1"
-    },
     "directories": {
       "output": "dist",
       "buildResources": "build"
