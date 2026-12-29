@@ -1,4 +1,4 @@
-name: Auto-Build & Release VIC GMAIL (Mac + Windows -> cPanel)
+name: Auto-Build & Release VIC GMAIL (Mac + Windows -> CDN Releases + cPanel)
 
 on:
   push:
@@ -45,7 +45,7 @@ jobs:
             dist/VIC-GMAIL-Portable-*.exe
 
   publish-and-deploy:
-    name: Upload Installers & Auto-Update viccry.id/vic-gmail
+    name: Publish to Public CDN Releases & Update viccry.id/vic-gmail
     needs: [build-mac, build-win]
     runs-on: ubuntu-latest
     steps:
@@ -67,10 +67,22 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           ls -lh release-files/
 
-      - name: Update landing-page/version.json (pointing to viccry.id/vic-gmail/downloads)
+      - name: Publish 4 Installers to Public Releases Repo (Global CDN)
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: agvic4evergmail/vic-gmail-releases
+          token: ${{ secrets.RELEASE_REPO_TOKEN }}
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: VIC GMAIL ${{ steps.meta.outputs.tag }}
+          body: |
+            Rilis resmi **VIC GMAIL ${{ steps.meta.outputs.tag }}** untuk macOS (Apple Silicon & Intel) dan Windows (Installer Setup & Portable).
+          files: release-files/*
+
+      - name: Update landing-page/version.json (Global CDN links)
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
-          BASE="https://viccry.id/vic-gmail/downloads"
+          TAG="${{ steps.meta.outputs.tag }}"
+          BASE="https://github.com/agvic4evergmail/vic-gmail-releases/releases/download/${TAG}"
           cat <<EOF > landing-page/version.json
           {
             "version": "${VERSION}",
@@ -81,16 +93,6 @@ jobs:
             "winPortable": "${BASE}/VIC-GMAIL-Portable-${VERSION}.exe"
           }
           EOF
-
-      - name: Upload 4 Installers ke cPanel (viccry.id/vic-gmail/downloads/)
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./release-files/
-          server-dir: ./downloads/
-          dangerous-clean-slate: true
 
       - name: Auto-Deploy landing-page & version.json ke cPanel
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -111,5 +113,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add landing-page/version.json
-          git diff --cached --quiet || git commit -m "chore: update cPanel download links to ${{ steps.meta.outputs.tag }}"
+          git diff --cached --quiet || git commit -m "chore: update CDN download links to ${{ steps.meta.outputs.tag }}"
           git push origin main
