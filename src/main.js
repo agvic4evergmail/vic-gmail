@@ -481,7 +481,7 @@ function registerIpcHandlers() {
       const res = await loginWithRealChrome({
         accountId: targetId,
         ses,
-        preferredBrowserPath: settings.browserPath,
+        preferredBrowserPath: settings.loginBrowserPath,
         onStatus: (msg) => {
           if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.webContents.send('chrome-login:status', msg);

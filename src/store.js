@@ -16,7 +16,7 @@ const DEFAULT_SETTINGS = {
   sidebarWidth: 276,
   sidebarCollapsed: false,
   zoomFactor: 1.0,
-  browserPath: ''          // Kosong = otomatis pilih Chrome / Chromium / Brave / Edge
+  loginBrowserPath: ''     // Kosong = otomatis pilih Google Chrome terlebih dahulu
 };
 
 class Store {
