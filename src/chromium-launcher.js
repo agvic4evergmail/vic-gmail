@@ -175,27 +175,34 @@ class ChromiumLauncher {
       `--app=${GMAIL_URL}`,
       '--no-first-run',
       '--no-default-browser-check',
-      '--window-size=1180,780',
-      '--disable-sync',
-      '--disable-background-networking'
+      '--window-size=1180,780'
     ];
 
     if (settings.blockMedia) {
-      args.push('--autoplay-policy=document-user-gesture-required');
       args.push('--mute-audio');
     }
 
     if (settings.textOnlyMode) {
       args.push('--disable-remote-fonts');
-      const extPath = getExtensionPath();
-      if (extPath) {
-        args.push(`--load-extension=${extPath}`);
+    }
+
+    // Bersihkan env dari variabel internal Electron agar Chrome/Edge tidak crash (SIGTRAP)
+    const cleanEnv = { ...process.env };
+    for (const key of Object.keys(cleanEnv)) {
+      if (
+        key.startsWith('ELECTRON_') ||
+        key.startsWith('CHROME_') ||
+        key.startsWith('DYLD_') ||
+        key === 'GOOGLE_API_KEY'
+      ) {
+        delete cleanEnv[key];
       }
     }
 
     try {
       const child = spawn(browser.path, args, {
         detached: false,
+        env: cleanEnv,
         stdio: 'ignore'
       });
 

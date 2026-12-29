@@ -277,8 +277,9 @@ class AutoUpdater {
       }
     }
 
-    // Di macOS, langsung buka file .dmg agar user tinggal drag ke Applications (sesi login tetap 100% aman)
+    // Di macOS, langsung buka file .dmg lalu tutup aplikasi otomatis agar tidak muncul "VIC GMAIL is in use" saat Replace
     await shell.openPath(this.downloadedFilePath);
+    setTimeout(() => app.quit(), 900);
     return { ok: true, filePath: this.downloadedFilePath };
   }
 }
