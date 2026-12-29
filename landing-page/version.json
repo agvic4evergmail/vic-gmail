@@ -1,8 +1,8 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "notes": "Support macOS (Apple Silicon & Intel) & Windows 10/11 64-bit • 100+ Akun Anti-Logout & Mode Teks Saja",
-  "macArm64Dmg": "https://github.com/agvic4evergmail/vic-gmail/releases/download/v1.1.1/VIC-GMAIL-1.1.1-arm64.dmg",
-  "macIntelDmg": "https://github.com/agvic4evergmail/vic-gmail/releases/download/v1.1.1/VIC-GMAIL-1.1.1-x64.dmg",
-  "winExe": "https://github.com/agvic4evergmail/vic-gmail/releases/download/v1.1.1/VIC-GMAIL-Setup-1.1.1.exe",
-  "winPortable": "https://github.com/agvic4evergmail/vic-gmail/releases/download/v1.1.1/VIC-GMAIL-Portable-1.1.1.exe"
+  "macArm64Dmg": "https://github.com/agvic4evergmail/vic-gmail/releases/download/v1.1.2/VIC-GMAIL-1.1.2-arm64.dmg",
+  "macIntelDmg": "https://github.com/agvic4evergmail/vic-gmail/releases/download/v1.1.2/VIC-GMAIL-1.1.2-x64.dmg",
+  "winExe": "https://github.com/agvic4evergmail/vic-gmail/releases/download/v1.1.2/VIC-GMAIL-Setup-1.1.2.exe",
+  "winPortable": "https://github.com/agvic4evergmail/vic-gmail/releases/download/v1.1.2/VIC-GMAIL-Portable-1.1.2.exe"
 }
