@@ -1,4 +1,4 @@
-name: Auto-Build & Release VIC GMAIL (Mac + Windows -> CDN Releases + cPanel)
+name: Auto-Build & Release VIC GMAIL (Mac + Windows -> GitHub Releases CDN + cPanel)
 
 on:
   push:
@@ -45,7 +45,7 @@ jobs:
             dist/VIC-GMAIL-Portable-*.exe
 
   publish-and-deploy:
-    name: Publish to Public CDN Releases & Update viccry.id/vic-gmail
+    name: Publish GitHub Release (CDN) & Auto-Update viccry.id/vic-gmail
     needs: [build-mac, build-win]
     runs-on: ubuntu-latest
     steps:
@@ -67,22 +67,20 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           ls -lh release-files/
 
-      - name: Publish 4 Installers to Public Releases Repo (Global CDN)
+      - name: Publish 4 Installers to GitHub Releases (Global CDN)
         uses: softprops/action-gh-release@v2
         with:
-          repository: agvic4evergmail/vic-gmail-releases
-          token: ${{ secrets.RELEASE_REPO_TOKEN }}
           tag_name: ${{ steps.meta.outputs.tag }}
           name: VIC GMAIL ${{ steps.meta.outputs.tag }}
           body: |
             Rilis resmi **VIC GMAIL ${{ steps.meta.outputs.tag }}** untuk macOS (Apple Silicon & Intel) dan Windows (Installer Setup & Portable).
           files: release-files/*
 
-      - name: Update landing-page/version.json (Global CDN links)
+      - name: Update landing-page/version.json (GitHub Releases CDN links)
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
           TAG="${{ steps.meta.outputs.tag }}"
-          BASE="https://github.com/agvic4evergmail/vic-gmail-releases/releases/download/${TAG}"
+          BASE="https://github.com/${{ github.repository }}/releases/download/${TAG}"
           cat <<EOF > landing-page/version.json
           {
             "version": "${VERSION}",
@@ -113,5 +111,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add landing-page/version.json
-          git diff --cached --quiet || git commit -m "chore: update CDN download links to ${{ steps.meta.outputs.tag }}"
+          git diff --cached --quiet || git commit -m "chore: update GitHub CDN links to ${{ steps.meta.outputs.tag }}"
           git push origin main
