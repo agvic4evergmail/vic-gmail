@@ -171,10 +171,10 @@ async function loginWithRealChrome({ accountId, ses, preferredBrowserPath, onSta
   const args = [
     `--user-data-dir=${tempProfile}`,
     `--remote-debugging-port=${port}`,
-    `--app=${GMAIL_LOGIN_URL}`,
     '--no-first-run',
     '--no-default-browser-check',
-    '--window-size=560,720'
+    '--window-size=960,740',
+    GMAIL_LOGIN_URL
   ];
 
   onStatus && onStatus(`Membuka ${browser.name} untuk login aman...`);

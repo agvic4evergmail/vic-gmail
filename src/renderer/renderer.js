@@ -6,7 +6,7 @@ const state = {
     maxActiveViews: 5,
     sidebarCollapsed: false,
     zoomFactor: 1.0,
-    browserPath: ''
+    loginBrowserPath: ''
   },
   activeAccountId: null,
   loadedAccountIds: [],
@@ -110,8 +110,8 @@ function renderGroups() {
 }
 
 function renderBrowserSelect() {
-  const prev = state.settings.browserPath || '';
-  browserSelectEl.innerHTML = '<option value="">Otomatis</option>';
+  const prev = state.settings.loginBrowserPath || '';
+  browserSelectEl.innerHTML = '<option value="">Otomatis (Google Chrome)</option>';
   for (const b of state.installedBrowsers) {
     const opt = document.createElement('option');
     opt.value = b.path;
@@ -424,7 +424,7 @@ document.getElementById('set-max-views').addEventListener('change', async (e) =>
 });
 
 browserSelectEl.addEventListener('change', async (e) => {
-  await window.vicGmail.updateSettings({ browserPath: e.target.value });
+  await window.vicGmail.updateSettings({ loginBrowserPath: e.target.value });
   showToast('Browser login diperbarui');
 });
 
