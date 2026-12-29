@@ -1,6 +1,6 @@
 {
   "name": "vic-gmail",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "VIC GMAIL — Aplikasi desktop ringan untuk mengelola 100+ akun Gmail dengan sesi permanen dan mode hemat teks-saja.",
   "main": "src/main.js",
   "scripts": {

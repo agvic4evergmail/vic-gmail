@@ -89,7 +89,9 @@ function pickDownloadUrl(meta) {
     return meta.macIntelDmg || meta.macArm64Dmg || null;
   }
   if (process.platform === 'win32') {
-    // Jika dijalankan dari portable (tidak ada uninstaller), tetap gunakan Setup atau Portable sesuai preferensi
+    if (process.env.PORTABLE_EXECUTABLE_DIR) {
+      return meta.winPortable || meta.winExe || null;
+    }
     return meta.winExe || meta.winPortable || null;
   }
   return null;
@@ -156,15 +158,20 @@ class AutoUpdater {
     this.isDownloading = true;
     this.downloadedFilePath = null;
 
+    const isWinPortable = process.platform === 'win32' && Boolean(process.env.PORTABLE_EXECUTABLE_DIR);
     const ext = process.platform === 'darwin' ? '.dmg' : '.exe';
     const safeVersion = String(this.latestMeta.version || 'latest').replace(/[^0-9a-zA-Z.-]/g, '');
     const fileName =
       process.platform === 'darwin'
         ? `VIC-GMAIL-${safeVersion}-${process.arch}${ext}`
+        : isWinPortable
+        ? `VIC-GMAIL-Portable-${safeVersion}${ext}`
         : `VIC-GMAIL-Setup-${safeVersion}${ext}`;
 
     const targetDir =
-      process.platform === 'darwin' ? app.getPath('downloads') : app.getPath('temp');
+      process.platform === 'darwin' || isWinPortable
+        ? app.getPath('downloads')
+        : app.getPath('temp');
     const destPath = path.join(targetDir, fileName);
 
     return new Promise((resolve) => {

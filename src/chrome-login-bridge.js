@@ -39,7 +39,7 @@ function fetchCdpTargets(port) {
   });
 }
 
-function getAllCookiesViaCdp(wsUrl) {
+function getAllCookiesViaCdp(wsUrl, closeBrowserAfter = false) {
   return new Promise((resolve, reject) => {
     const WS = globalThis.WebSocket;
     if (!WS) {
@@ -51,6 +51,19 @@ function getAllCookiesViaCdp(wsUrl) {
       reject(new Error('Timeout mengambil cookies dari Chrome'));
     }, 8000);
 
+    const finishWithCookies = (cookies) => {
+      clearTimeout(timer);
+      if (closeBrowserAfter) {
+        try {
+          ws.send(JSON.stringify({ id: 99, method: 'Browser.close' }));
+        } catch {}
+      }
+      setTimeout(() => {
+        try { ws.close(); } catch {}
+        resolve(cookies);
+      }, closeBrowserAfter ? 180 : 0);
+    };
+
     ws.addEventListener('open', () => {
       ws.send(JSON.stringify({ id: 1, method: 'Storage.getCookies' }));
     });
@@ -60,16 +73,11 @@ function getAllCookiesViaCdp(wsUrl) {
         const msg = JSON.parse(String(event.data));
         if (msg.id === 1) {
           if (msg.result && Array.isArray(msg.result.cookies)) {
-            clearTimeout(timer);
-            try { ws.close(); } catch {}
-            return resolve(msg.result.cookies);
+            return finishWithCookies(msg.result.cookies);
           }
-          // Fallback ke Network.getAllCookies bila Storage.getCookies tidak didukung
           ws.send(JSON.stringify({ id: 2, method: 'Network.getAllCookies' }));
         } else if (msg.id === 2 && msg.result && Array.isArray(msg.result.cookies)) {
-          clearTimeout(timer);
-          try { ws.close(); } catch {}
-          resolve(msg.result.cookies);
+          finishWithCookies(msg.result.cookies);
         }
       } catch {}
     });
@@ -203,13 +211,23 @@ async function loginWithRealChrome({ accountId, ses, windowBounds, onStatus }) {
     const cleanup = () => {
       if (pollTimer) clearInterval(pollTimer);
       try {
-        if (child.exitCode === null) child.kill('SIGTERM');
+        if (child.exitCode === null) {
+          if (process.platform === 'win32' && child.pid) {
+            // Di Windows, gunakan taskkill /T /F agar seluruh proses anak Chrome tertutup bersih tanpa sisa
+            spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
+              windowsHide: true,
+              stdio: 'ignore'
+            });
+          } else {
+            child.kill('SIGTERM');
+          }
+        }
       } catch {}
       setTimeout(() => {
         try {
           fs.rmSync(tempProfile, { recursive: true, force: true });
         } catch {}
-      }, 1200);
+      }, 1500);
     };
 
     const finish = (result) => {
@@ -247,7 +265,7 @@ async function loginWithRealChrome({ accountId, ses, windowBounds, onStatus }) {
           onStatus && onStatus('Login berhasil! Menyinkronkan sesi ke dalam VIC GMAIL...');
           // Tunggu 1.2 detik agar seluruh cookie OSID/SAPISID selesai ditulis oleh Gmail
           await new Promise((r) => setTimeout(r, 1200));
-          const cookies = await getAllCookiesViaCdp(gmailTab.webSocketDebuggerUrl);
+          const cookies = await getAllCookiesViaCdp(gmailTab.webSocketDebuggerUrl, true);
           const count = await importGoogleCookiesToSession(ses, cookies);
           finish({ ok: true, importedCookies: count });
         }
