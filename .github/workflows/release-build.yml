@@ -1,4 +1,4 @@
-name: Auto-Build & Release VIC GMAIL (Mac + Windows -> Website)
+name: Auto-Build & Release VIC GMAIL (Mac + Windows -> cPanel)
 
 on:
   push:
@@ -45,7 +45,7 @@ jobs:
             dist/VIC-GMAIL-Portable-*.exe
 
   publish-and-deploy:
-    name: Publish GitHub Release & Auto-Update viccry.id/vic-gmail
+    name: Upload Installers & Auto-Update viccry.id/vic-gmail
     needs: [build-mac, build-win]
     runs-on: ubuntu-latest
     steps:
@@ -65,25 +65,16 @@ jobs:
           TAG="v${VERSION}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          ls -lh release-files/
 
-      - name: Create/Update GitHub Release with Installers
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: VIC GMAIL ${{ steps.meta.outputs.tag }}
-          body: |
-            Rilis otomatis **VIC GMAIL ${{ steps.meta.outputs.tag }}** untuk macOS (Apple Silicon & Intel) dan Windows (Installer Setup & Portable).
-          files: release-files/*
-
-      - name: Update landing-page/version.json automatically
+      - name: Update landing-page/version.json (pointing to viccry.id/vic-gmail/downloads)
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
-          TAG="${{ steps.meta.outputs.tag }}"
-          BASE="https://github.com/${{ github.repository }}/releases/download/${TAG}"
+          BASE="https://viccry.id/vic-gmail/downloads"
           cat <<EOF > landing-page/version.json
           {
             "version": "${VERSION}",
-            "notes": "Support macOS (Apple Silicon & Intel) & Windows 10/11 64-bit • 100+ Akun Anti-Logout & Mode Teks Saja",
+            "notes": "Engine Chromium Asli (100% Lolos Login Google) • 100+ Akun Anti-Logout • Mode Teks Saja & Auto-Update",
             "macArm64Dmg": "${BASE}/VIC-GMAIL-${VERSION}-arm64.dmg",
             "macIntelDmg": "${BASE}/VIC-GMAIL-${VERSION}-x64.dmg",
             "winExe": "${BASE}/VIC-GMAIL-Setup-${VERSION}.exe",
@@ -91,15 +82,17 @@ jobs:
           }
           EOF
 
-      - name: Commit updated version.json to main
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add landing-page/version.json
-          git diff --cached --quiet || git commit -m "chore: update download links to ${{ steps.meta.outputs.tag }}"
-          git push origin main
+      - name: Upload 4 Installers ke cPanel (viccry.id/vic-gmail/downloads/)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./release-files/
+          server-dir: ./downloads/
+          dangerous-clean-slate: true
 
-      - name: Auto-Deploy landing-page ke cPanel (viccry.id/vic-gmail)
+      - name: Auto-Deploy landing-page & version.json ke cPanel
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -112,3 +105,11 @@ jobs:
             **/.git*/**
             **/node_modules/**
             **/downloads/**
+
+      - name: Commit updated version.json to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add landing-page/version.json
+          git diff --cached --quiet || git commit -m "chore: update cPanel download links to ${{ steps.meta.outputs.tag }}"
+          git push origin main
