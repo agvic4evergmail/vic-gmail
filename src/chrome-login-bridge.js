@@ -148,12 +148,33 @@ async function importGoogleCookiesToSession(ses, cookies) {
   return imported;
 }
 
+let activeLoginController = null;
+
+function cancelActiveChromeLogin() {
+  if (activeLoginController) {
+    activeLoginController.cancel();
+    return true;
+  }
+  return false;
+}
+
+async function forceSyncActiveChromeLogin() {
+  if (activeLoginController) {
+    return activeLoginController.forceSync();
+  }
+  return { ok: false, error: 'Tidak ada sesi login Chrome yang aktif.' };
+}
+
 /**
- * Jalankan login 1x di Chrome/Edge asli, lalu otomatis ambil seluruh sesi cookie Gmail
+ * Jalankan login 1x di Chrome asli, lalu otomatis ambil seluruh sesi cookie Gmail
  * dan masukkan ke partisi Electron `persist:gmail-<id>` agar Gmail langsung tampil
  * DI DALAM aplikasi VIC GMAIL tanpa popup lagi!
  */
 async function loginWithRealChrome({ accountId, ses, windowBounds, onStatus }) {
+  if (activeLoginController) {
+    activeLoginController.cancel();
+  }
+
   const browsers = detectInstalledBrowsers();
   // Selalu prioritaskan Google Chrome (tidak pernah pakai Microsoft Edge)
   const browser =
@@ -208,13 +229,16 @@ async function loginWithRealChrome({ accountId, ses, windowBounds, onStatus }) {
   return new Promise((resolve) => {
     let settled = false;
     let pollTimer = null;
+    let safetyTimer = null;
+    let syncingNow = false;
 
     const cleanup = () => {
       if (pollTimer) clearInterval(pollTimer);
+      if (safetyTimer) clearTimeout(safetyTimer);
+      activeLoginController = null;
       try {
         if (child.exitCode === null) {
           if (process.platform === 'win32' && child.pid) {
-            // Di Windows, gunakan taskkill /T /F agar seluruh proses anak Chrome tertutup bersih tanpa sisa
             spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
               windowsHide: true,
               stdio: 'ignore'
@@ -238,6 +262,52 @@ async function loginWithRealChrome({ accountId, ses, windowBounds, onStatus }) {
       resolve(result);
     };
 
+    const doSyncFromTarget = async (target) => {
+      if (syncingNow || settled) return { ok: false };
+      syncingNow = true;
+      try {
+        if (pollTimer) clearInterval(pollTimer);
+        onStatus && onStatus('Login terdeteksi! Menyinkronkan sesi ke dalam VIC GMAIL...');
+        await new Promise((r) => setTimeout(r, 1000));
+        const cookies = await getAllCookiesViaCdp(target.webSocketDebuggerUrl, true);
+        const count = await importGoogleCookiesToSession(ses, cookies);
+        if (count === 0) {
+          syncingNow = false;
+          return { ok: false, error: 'Belum ada cookie login Google. Pastikan sudah masuk Inbox Gmail.' };
+        }
+        finish({ ok: true, importedCookies: count });
+        return { ok: true, importedCookies: count };
+      } catch (err) {
+        syncingNow = false;
+        return { ok: false, error: err.message };
+      }
+    };
+
+    activeLoginController = {
+      cancel: () => {
+        finish({ ok: false, canceled: true, error: 'Login Chrome dibatalkan.' });
+      },
+      forceSync: async () => {
+        try {
+          const targets = await fetchCdpTargets(port);
+          const pageTarget =
+            targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl && String(t.url || '').includes('google.com')) ||
+            targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+          if (!pageTarget) {
+            return { ok: false, error: 'Tab Chrome tidak ditemukan. Klik Batal lalu coba lagi.' };
+          }
+          return await doSyncFromTarget(pageTarget);
+        } catch {
+          return { ok: false, error: 'Chrome tidak merespon. Klik Batal lalu coba lagi.' };
+        }
+      }
+    };
+
+    // Timeout keamanan 5 menit agar tombol tidak pernah nyangkut selamanya
+    safetyTimer = setTimeout(() => {
+      finish({ ok: false, canceled: true, error: 'Waktu tunggu login habis (5 menit). Silakan coba lagi.' });
+    }, 5 * 60 * 1000);
+
     child.on('exit', () => {
       if (!settled) {
         finish({ ok: false, canceled: true, error: 'Jendela login Chrome ditutup sebelum login selesai.' });
@@ -250,7 +320,7 @@ async function loginWithRealChrome({ accountId, ses, windowBounds, onStatus }) {
 
     // Polling setiap 1.2 detik menunggu sampai Chrome mencapai Inbox Gmail (mail.google.com/mail/u/)
     pollTimer = setInterval(async () => {
-      if (settled) return;
+      if (settled || syncingNow) return;
       try {
         const targets = await fetchCdpTargets(port);
         const gmailTab = targets.find(
@@ -258,23 +328,22 @@ async function loginWithRealChrome({ accountId, ses, windowBounds, onStatus }) {
             t.type === 'page' &&
             typeof t.url === 'string' &&
             t.url.startsWith('https://mail.google.com/mail/u/') &&
-            t.url.includes('#')
+            !t.url.includes('ServiceLogin') &&
+            !t.url.includes('accounts.google.com')
         );
 
         if (gmailTab && gmailTab.webSocketDebuggerUrl) {
-          clearInterval(pollTimer);
-          onStatus && onStatus('Login berhasil! Menyinkronkan sesi ke dalam VIC GMAIL...');
-          // Tunggu 1.2 detik agar seluruh cookie OSID/SAPISID selesai ditulis oleh Gmail
-          await new Promise((r) => setTimeout(r, 1200));
-          const cookies = await getAllCookiesViaCdp(gmailTab.webSocketDebuggerUrl, true);
-          const count = await importGoogleCookiesToSession(ses, cookies);
-          finish({ ok: true, importedCookies: count });
+          await doSyncFromTarget(gmailTab);
         }
       } catch {
-        // Chrome masih proses startup, tunggu poll berikutnya
+        // Chrome masih proses startup
       }
     }, 1200);
   });
 }
 
-module.exports = { loginWithRealChrome };
+module.exports = {
+  loginWithRealChrome,
+  cancelActiveChromeLogin,
+  forceSyncActiveChromeLogin
+};

@@ -16,8 +16,7 @@ const DEFAULT_SETTINGS = {
   sidebarWidth: 276,
   sidebarCollapsed: false,
   zoomFactor: 1.0,
-  googleClientId: '',
-  googleClientSecret: ''
+  loginBrowserPath: ''     // Kosong = otomatis pilih Google Chrome terlebih dahulu
 };
 
 class Store {
@@ -69,34 +68,17 @@ class Store {
     return this.data.accounts.find((a) => a.id === id) || null;
   }
 
-  addAccount({
-    name,
-    email = '',
-    appPassword = '',
-    authType = 'password',
-    refreshToken = '',
-    accessToken = '',
-    tokenExpiresAt = 0,
-    group = 'Umum',
-    color = '',
-    notes = ''
-  }) {
+  addAccount({ name, email = '', group = 'Umum', color = '', notes = '' }) {
     const id = crypto.randomBytes(6).toString('hex');
     const pickedColor =
       color || DEFAULT_COLORS[this.data.accounts.length % DEFAULT_COLORS.length];
     const cleanEmail = (email || '').trim();
-    const cleanPass = String(appPassword || '').replace(/\s+/g, '').trim();
     const cleanName = (name || '').trim() || cleanEmail.split('@')[0] || `Gmail #${this.data.accounts.length + 1}`;
 
     const account = {
       id,
       name: cleanName,
       email: cleanEmail,
-      appPassword: cleanPass,
-      authType: refreshToken ? 'oauth2' : authType || 'password',
-      refreshToken: refreshToken || '',
-      accessToken: accessToken || '',
-      tokenExpiresAt: Number(tokenExpiresAt) || 0,
       group: (group || 'Umum').trim() || 'Umum',
       color: pickedColor,
       pinned: false,
@@ -118,26 +100,15 @@ class Store {
 
     const added = [];
     for (const line of lines) {
-      // Format yang didukung:
-      // 1) email@gmail.com | xxxx xxxx xxxx xxxx
-      // 2) email@gmail.com:xxxxxxxxxxxxxxxx
-      // 3) Nama | email@gmail.com | xxxx xxxx xxxx xxxx
-      // 4) Nama | email@gmail.com | xxxx xxxx xxxx xxxx | Grup
-      // 5) email@gmail.com (App Password bisa diisi nanti)
+      // Support formats:
+      // 1) email@gmail.com
+      // 2) Nama | email@gmail.com
+      // 3) Nama | email@gmail.com | Grup
+      // 4) Nama, email@gmail.com, Grup
+      const sep = line.includes('|') ? '|' : line.includes(',') ? ',' : null;
       let name = '';
       let email = '';
-      let appPassword = '';
       let group = defaultGroup || 'Umum';
-
-      const sep = line.includes('|')
-        ? '|'
-        : line.includes(';')
-        ? ';'
-        : line.includes(',')
-        ? ','
-        : line.includes(':')
-        ? ':'
-        : null;
 
       if (sep) {
         const parts = line.split(sep).map((p) => p.trim()).filter(Boolean);
@@ -149,30 +120,17 @@ class Store {
             name = parts[0];
           }
         } else if (parts.length === 2) {
-          if (parts[0].includes('@')) {
+          if (parts[0].includes('@') && !parts[1].includes('@')) {
             email = parts[0];
-            appPassword = parts[1];
-            name = email.split('@')[0];
+            name = parts[1];
           } else {
             name = parts[0];
             email = parts[1];
           }
-        } else if (parts.length === 3) {
-          if (parts[0].includes('@')) {
-            email = parts[0];
-            appPassword = parts[1];
-            group = parts[2] || group;
-            name = email.split('@')[0];
-          } else {
-            name = parts[0];
-            email = parts[1];
-            appPassword = parts[2];
-          }
-        } else if (parts.length >= 4) {
+        } else if (parts.length >= 3) {
           name = parts[0];
           email = parts[1];
-          appPassword = parts[2];
-          group = parts[3] || group;
+          group = parts[2] || group;
         }
       } else {
         if (line.includes('@')) {
@@ -183,7 +141,7 @@ class Store {
         }
       }
 
-      added.push(this.addAccount({ name, email, appPassword, group }));
+      added.push(this.addAccount({ name, email, group }));
     }
     return added;
   }
@@ -191,26 +149,10 @@ class Store {
   updateAccount(id, patch) {
     const idx = this.data.accounts.findIndex((a) => a.id === id);
     if (idx === -1) return null;
-    const allowed = [
-      'name',
-      'email',
-      'appPassword',
-      'authType',
-      'refreshToken',
-      'accessToken',
-      'tokenExpiresAt',
-      'group',
-      'color',
-      'pinned',
-      'notes',
-      'lastOpened'
-    ];
+    const allowed = ['name', 'email', 'group', 'color', 'pinned', 'notes', 'lastOpened'];
     for (const key of allowed) {
       if (patch[key] !== undefined) {
-        this.data.accounts[idx][key] =
-          key === 'appPassword'
-            ? String(patch[key] || '').replace(/\s+/g, '').trim()
-            : patch[key];
+        this.data.accounts[idx][key] = patch[key];
       }
     }
     this._save();
@@ -300,7 +242,6 @@ class Store {
       this.addAccount({
         name: item.name || '',
         email: item.email || '',
-        appPassword: item.appPassword || '',
         group: item.group || 'Umum',
         color: item.color || '',
         notes: item.notes || ''
