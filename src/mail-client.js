@@ -1,24 +1,59 @@
 const { ImapFlow } = require('imapflow');
 const { simpleParser } = require('mailparser');
 const nodemailer = require('nodemailer');
+const { refreshAccessToken } = require('./google-oauth');
 
 function normalizeAppPassword(pass) {
   return String(pass || '').replace(/\s+/g, '').trim();
 }
 
-function createImapClient(email, appPassword) {
+async function resolveAuth(account, oauthConfig, onTokenRefreshed) {
+  const user = String(account.email || '').trim();
+  if (account.refreshToken) {
+    let accessToken = account.accessToken || '';
+    const expiresAt = Number(account.tokenExpiresAt) || 0;
+    if (!accessToken || Date.now() > expiresAt - 90000) {
+      const refreshed = await refreshAccessToken({
+        clientId: oauthConfig?.googleClientId,
+        clientSecret: oauthConfig?.googleClientSecret,
+        refreshToken: account.refreshToken
+      });
+      accessToken = refreshed.accessToken;
+      if (onTokenRefreshed) {
+        onTokenRefreshed({
+          accessToken: refreshed.accessToken,
+          tokenExpiresAt: refreshed.expiresAt
+        });
+      }
+    }
+    return { mode: 'oauth2', user, accessToken };
+  }
+  return { mode: 'password', user, pass: normalizeAppPassword(account.appPassword) };
+}
+
+function createImapClientFromAuth(authObj) {
+  const auth =
+    authObj.mode === 'oauth2'
+      ? { user: authObj.user, accessToken: authObj.accessToken }
+      : { user: authObj.user, pass: authObj.pass };
+
   return new ImapFlow({
     host: 'imap.gmail.com',
     port: 993,
     secure: true,
-    auth: {
-      user: String(email || '').trim(),
-      pass: normalizeAppPassword(appPassword)
-    },
+    auth,
     logger: false,
     connectionTimeout: 15000,
     greetingTimeout: 15000,
     socketTimeout: 30000
+  });
+}
+
+function createImapClient(email, appPassword) {
+  return createImapClientFromAuth({
+    mode: 'password',
+    user: String(email || '').trim(),
+    pass: normalizeAppPassword(appPassword)
   });
 }
 
@@ -66,9 +101,11 @@ async function testConnection(email, appPassword) {
   }
 }
 
-async function listFolders(account) {
-  const client = createImapClient(account.email, account.appPassword);
+async function listFolders(account, oauthConfig, onTokenRefreshed) {
+  let client;
   try {
+    const authObj = await resolveAuth(account, oauthConfig, onTokenRefreshed);
+    client = createImapClientFromAuth(authObj);
     await client.connect();
     const list = await client.list();
     await client.logout();
@@ -110,9 +147,11 @@ async function listFolders(account) {
   }
 }
 
-async function fetchMessages(account, mailboxPath = 'INBOX', limit = 50, searchQuery = '') {
-  const client = createImapClient(account.email, account.appPassword);
+async function fetchMessages(account, mailboxPath = 'INBOX', limit = 50, searchQuery = '', oauthConfig, onTokenRefreshed) {
+  let client;
   try {
+    const authObj = await resolveAuth(account, oauthConfig, onTokenRefreshed);
+    client = createImapClientFromAuth(authObj);
     await client.connect();
     const lock = await client.getMailboxLock(mailboxPath);
     try {
@@ -175,9 +214,11 @@ async function fetchMessages(account, mailboxPath = 'INBOX', limit = 50, searchQ
   }
 }
 
-async function fetchMessageBody(account, mailboxPath = 'INBOX', uid) {
-  const client = createImapClient(account.email, account.appPassword);
+async function fetchMessageBody(account, mailboxPath = 'INBOX', uid, oauthConfig, onTokenRefreshed) {
+  let client;
   try {
+    const authObj = await resolveAuth(account, oauthConfig, onTokenRefreshed);
+    client = createImapClientFromAuth(authObj);
     await client.connect();
     const lock = await client.getMailboxLock(mailboxPath);
     try {
@@ -244,9 +285,11 @@ async function fetchMessageBody(account, mailboxPath = 'INBOX', uid) {
   }
 }
 
-async function deleteMessage(account, mailboxPath = 'INBOX', uid) {
-  const client = createImapClient(account.email, account.appPassword);
+async function deleteMessage(account, mailboxPath = 'INBOX', uid, oauthConfig, onTokenRefreshed) {
+  let client;
   try {
+    const authObj = await resolveAuth(account, oauthConfig, onTokenRefreshed);
+    client = createImapClientFromAuth(authObj);
     await client.connect();
     const lock = await client.getMailboxLock(mailboxPath);
     try {
@@ -262,16 +305,19 @@ async function deleteMessage(account, mailboxPath = 'INBOX', uid) {
   }
 }
 
-async function sendEmail(account, { to, subject, text, inReplyTo, references }) {
+async function sendEmail(account, { to, subject, text, inReplyTo, references }, oauthConfig, onTokenRefreshed) {
   try {
+    const authObj = await resolveAuth(account, oauthConfig, onTokenRefreshed);
+    const smtpAuth =
+      authObj.mode === 'oauth2'
+        ? { type: 'OAuth2', user: authObj.user, accessToken: authObj.accessToken }
+        : { user: authObj.user, pass: authObj.pass };
+
     const transporter = nodemailer.createTransport({
       host: 'smtp.gmail.com',
       port: 465,
       secure: true,
-      auth: {
-        user: String(account.email || '').trim(),
-        pass: normalizeAppPassword(account.appPassword)
-      }
+      auth: smtpAuth
     });
 
     const info = await transporter.sendMail({
